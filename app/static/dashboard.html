@@ -3,316 +3,727 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DocExtract Cloud - painel</title>
+<title>DocExtract - console</title>
 <style>
   :root{
-    --fundo:#0b1020; --fundo2:#111931; --card:#151f3a; --borda:#233153;
-    --texto:#e8eeff; --suave:#93a4c8; --acento:#38e0a5; --acento2:#5aa2ff;
-    --erro:#ff6b81; --aviso:#ffcb6b; --raio:14px;
+    --ink:#08090b;
+    --ink-2:#0c0e12;
+    --card:#10131a;
+    --card-2:#141821;
+    --line:rgba(255,255,255,.075);
+    --line-forte:rgba(255,255,255,.14);
+    --texto:#f1f4ef;
+    --suave:#a5aebb;
+    --lima:#c8f751;
+    --menta:#5be9c0;
+    --ambar:#ffc24b;
+    --vermelho:#ff6b6b;
+    --raio:16px;
+    --sombra:0 20px 50px -20px rgba(0,0,0,.9);
+    --ui:"Inter Tight",Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    --mono:ui-monospace,SFMono-Regular,Menlo,"JetBrains Mono","Cascadia Mono",monospace;
   }
   *{box-sizing:border-box}
+  html,body{height:100%}
   body{
-    margin:0; background:radial-gradient(1200px 600px at 15% -10%,#17305c 0%,transparent 55%),
-    radial-gradient(900px 500px at 90% 0%,#123b34 0%,transparent 50%), var(--fundo);
-    color:var(--texto); font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial;
-    min-height:100vh;
+    margin:0; background:var(--ink); color:var(--texto); font-family:var(--ui);
+    font-size:14.5px; line-height:1.55; letter-spacing:-.005em;
+    -webkit-font-smoothing:antialiased; overflow-x:hidden;
   }
-  a{color:var(--acento2)}
-  h1,h2,h3{margin:0; line-height:1.2}
+  /* textura: halo quente no topo e malha de pontos bem discreta */
+  body::before{
+    content:""; position:fixed; inset:-20% -10% auto -10%; height:70vh; z-index:0; pointer-events:none;
+    background:
+      radial-gradient(45vw 30vw at 12% -5%, rgba(200,247,81,.10), transparent 65%),
+      radial-gradient(35vw 26vw at 78% 0%, rgba(91,233,192,.07), transparent 70%);
+    filter:blur(8px);
+  }
+  body::after{
+    content:""; position:fixed; inset:0; z-index:0; pointer-events:none; opacity:.5;
+    background-image:radial-gradient(rgba(255,255,255,.10) 1px, transparent 1px);
+    background-size:26px 26px;
+    mask-image:radial-gradient(80% 60% at 50% 0%, #000 0%, transparent 80%);
+  }
+  a{color:inherit}
+  h1,h2,h3,h4{margin:0; font-weight:600; letter-spacing:-.03em}
   .oculto{display:none !important}
-  button{font:inherit; cursor:pointer; border:0; border-radius:10px; padding:10px 14px;
-    background:var(--acento); color:#062015; font-weight:700}
-  button.sec{background:transparent; color:var(--texto); border:1px solid var(--borda)}
-  button.mini{padding:6px 10px; font-size:12px}
-  button.perigo{background:#3a1b25; color:#ffb3c0; border:1px solid #5c2634}
-  button:disabled{opacity:.5; cursor:not-allowed}
-  input,select{font:inherit; background:#0d1529; color:var(--texto); border:1px solid var(--borda);
-    border-radius:10px; padding:10px 12px; width:100%}
-  label{font-size:12px; color:var(--suave); display:block; margin-bottom:4px; letter-spacing:.02em}
-  .topo{display:flex; gap:14px; align-items:center; justify-content:space-between;
-    padding:16px 22px; border-bottom:1px solid var(--borda); background:rgba(10,16,32,.75);
-    backdrop-filter:blur(8px); position:sticky; top:0; z-index:10}
-  .marca{display:flex; align-items:center; gap:10px; font-weight:800; letter-spacing:-.01em}
-  .logo{width:30px;height:30px;border-radius:9px;
-    background:linear-gradient(135deg,var(--acento),var(--acento2)); position:relative}
-  .logo::after{content:""; position:absolute; inset:8px; border-radius:4px; background:#0b1020}
-  .topo .dir{display:flex; gap:10px; align-items:center; flex-wrap:wrap}
-  .pill{font-size:11px; padding:4px 9px; border-radius:999px; border:1px solid var(--borda);
-    color:var(--suave); white-space:nowrap}
-  .pill.ok{color:#0d2a20; background:var(--acento); border-color:transparent; font-weight:700}
-  .pill.pro{color:#0b1020; background:var(--acento2); border-color:transparent; font-weight:700}
-  main{max-width:1180px; margin:0 auto; padding:24px 20px 60px}
-  .grade{display:grid; gap:14px}
-  .m4{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
-  .m2{grid-template-columns:repeat(auto-fit,minmax(330px,1fr))}
-  .card{background:linear-gradient(180deg,var(--card),#121b33); border:1px solid var(--borda);
-    border-radius:var(--raio); padding:18px}
-  .card h3{font-size:14px; color:var(--suave); font-weight:600; margin-bottom:10px}
-  .numero{font-size:28px; font-weight:800; letter-spacing:-.02em}
-  .barra{height:8px; border-radius:999px; background:#0a1223; overflow:hidden; margin-top:12px}
-  .barra > i{display:block; height:100%; background:linear-gradient(90deg,var(--acento),var(--acento2))}
-  .barra.alerta > i{background:linear-gradient(90deg,var(--aviso),var(--erro))}
-  .abas{display:flex; gap:6px; flex-wrap:wrap; margin:22px 0 16px}
-  .abas button{background:transparent; color:var(--suave); border:1px solid transparent; font-weight:600}
-  .abas button.ativa{color:var(--texto); background:#172340; border-color:var(--borda)}
-  table{width:100%; border-collapse:collapse; font-size:14px}
-  th,td{text-align:left; padding:10px 8px; border-bottom:1px solid #1d2947; vertical-align:middle}
-  th{font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--suave)}
-  tbody tr:hover{background:#131f3a}
-  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12px}
-  .status{font-size:11px; padding:3px 8px; border-radius:999px; background:#1b2744; color:var(--suave)}
-  .status.done,.status.ready{background:#103a2c; color:#6ff0c0}
-  .status.error{background:#3a1620; color:#ff9fb1}
-  .status.queued{background:#33290f; color:#ffd479}
-  .status.running{background:#122f4d; color:#8cc6ff}
-  .vazio{color:var(--suave); padding:22px; text-align:center; border:1px dashed var(--borda);
-    border-radius:var(--raio)}
-  .drop{border:2px dashed #2b3c63; border-radius:var(--raio); padding:26px; text-align:center;
-    color:var(--suave); transition:.15s}
-  .drop.ativo{border-color:var(--acento); background:#0f2a24; color:var(--texto)}
-  .drop strong{color:var(--texto)}
-  .linha{display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap}
-  .linha > div{flex:1 1 180px}
-  .aviso{font-size:13px; color:var(--aviso); background:#2a2410; border:1px solid #4a3d16;
-    border-radius:10px; padding:10px 12px; margin-top:10px}
-  .erro{font-size:13px; color:#ffb3c0; background:#2a131a; border:1px solid #56232f;
-    border-radius:10px; padding:10px 12px; margin-top:10px; white-space:pre-wrap}
-  .login{max-width:420px; margin:9vh auto; padding:26px}
-  .login h1{font-size:24px; margin-bottom:6px}
-  .login p{color:var(--suave); margin:0 0 18px}
-  .login .card{display:grid; gap:12px}
-  .troca{display:flex; gap:6px; margin-bottom:6px}
-  .troca button{flex:1; background:#0d1529; color:var(--suave); border:1px solid var(--borda); font-weight:600}
-  .troca button.ativa{background:#1b2a4d; color:var(--texto)}
-  .rodape{color:#63739a; font-size:12px; text-align:center; padding:26px 0 0}
-  dialog{background:var(--card); color:var(--texto); border:1px solid var(--borda); border-radius:var(--raio);
-    padding:0; max-width:520px; width:calc(100% - 32px)}
-  dialog .conteudo{padding:20px}
-  dialog::backdrop{background:rgba(4,8,16,.7)}
-  .copiar{display:flex; gap:8px; align-items:center; background:#0a1223; border:1px solid var(--borda);
-    border-radius:10px; padding:10px; margin:10px 0}
-  .copiar code{overflow:auto; white-space:nowrap; flex:1}
-  progress{width:100%; height:8px}
+  .mono{font-family:var(--mono); font-variant-ligatures:none}
+  .num{font-variant-numeric:tabular-nums; letter-spacing:-.04em}
+
+  /* ------------------------------------------------------------ controles */
+  button{font:inherit; cursor:pointer; border:0; background:none; color:inherit}
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    height:40px; padding:0 16px; border-radius:10px; font-weight:600; font-size:13.5px;
+    background:var(--lima); color:#0b1206; transition:transform .18s, box-shadow .18s, background .18s;
+  }
+  .btn:hover{transform:translateY(-1px); box-shadow:0 10px 24px -12px rgba(200,247,81,.8)}
+  .btn:active{transform:translateY(0)}
+  .btn[disabled]{opacity:.45; cursor:not-allowed; transform:none; box-shadow:none}
+  .btn.ghost{background:transparent; color:var(--texto); border:1px solid var(--line-forte)}
+  .btn.ghost:hover{background:rgba(255,255,255,.05); box-shadow:none}
+  .btn.mini{height:30px; padding:0 10px; font-size:12px; border-radius:8px}
+  .btn.perigo{background:transparent; border:1px solid rgba(255,107,107,.35); color:#ffb3b3}
+  .btn.perigo:hover{background:rgba(255,107,107,.12); box-shadow:none}
+  .btn.icone{width:34px; height:34px; padding:0; border-radius:9px; border:1px solid var(--line);
+    color:var(--suave); background:rgba(255,255,255,.02)}
+  .btn.icone:hover{color:var(--texto); border-color:var(--line-forte)}
+  input,select{
+    width:100%; height:42px; padding:0 13px; font:inherit; color:var(--texto);
+    background:rgba(255,255,255,.03); border:1px solid var(--line); border-radius:10px;
+    transition:border-color .15s, background .15s, box-shadow .15s;
+  }
+  input::placeholder{color:#7f8896}
+  input:focus,select:focus{
+    outline:none; border-color:rgba(200,247,81,.55); background:rgba(200,247,81,.04);
+    box-shadow:0 0 0 3px rgba(200,247,81,.10);
+  }
+  select{appearance:none;
+    background-image:linear-gradient(45deg,transparent 50%,#8b929c 50%),
+      linear-gradient(135deg,#8b929c 50%,transparent 50%);
+    background-position:calc(100% - 18px) 18px, calc(100% - 13px) 18px;
+    background-size:5px 5px; background-repeat:no-repeat; padding-right:34px}
+  label{display:block; font-size:11.5px; letter-spacing:.06em; text-transform:uppercase;
+    color:var(--suave); margin-bottom:6px}
+
+  /* --------------------------------------------------------------- login */
+  .acesso{position:relative; z-index:1; display:grid; grid-template-columns:1.05fr .95fr; min-height:100vh}
+  .acesso-lado{
+    padding:56px 60px; display:flex; flex-direction:column; justify-content:space-between;
+    border-right:1px solid var(--line); overflow:hidden;
+  }
+  .marca{display:flex; align-items:center; gap:10px; font-weight:700; letter-spacing:-.03em; font-size:15px}
+  .marca .sinal{
+    width:26px; height:26px; border-radius:8px; position:relative;
+    background:linear-gradient(145deg,var(--lima),var(--menta));
+    box-shadow:0 8px 24px -10px rgba(200,247,81,.9);
+  }
+  .marca .sinal::after{content:""; position:absolute; inset:7px; border-radius:3px; background:var(--ink)}
+  .acesso-texto h1{font-size:clamp(34px,4.2vw,56px); line-height:1.02; max-width:12ch; margin-bottom:18px}
+  .acesso-texto h1 em{font-style:normal; color:var(--lima)}
+  .acesso-texto p{color:var(--suave); max-width:38ch; font-size:15px}
+  .doc-animado{
+    margin-top:44px; position:relative; width:min(360px,80%); aspect-ratio:3/4; border-radius:14px;
+    border:1px solid var(--line-forte); background:linear-gradient(160deg,#14181f,#0b0d11);
+    padding:30px 22px 22px; overflow:hidden; transform:rotate(-2.4deg);
+    box-shadow:0 40px 80px -40px rgba(0,0,0,1), inset 0 1px 0 rgba(255,255,255,.06);
+  }
+  .doc-animado::before{
+    content:""; position:absolute; left:0; right:0; height:34%; top:-34%;
+    background:linear-gradient(180deg,transparent,rgba(200,247,81,.20),transparent);
+    animation:varredura 4.2s cubic-bezier(.6,0,.4,1) infinite;
+  }
+  .doc-animado .linha{height:7px; border-radius:4px; background:rgba(255,255,255,.09); margin-bottom:10px}
+  .doc-animado .linha.curta{width:42%} .doc-animado .linha.media{width:68%}
+  .doc-animado .linha.destaque{background:rgba(200,247,81,.55); width:54%}
+  .doc-animado .selo{
+    position:absolute; bottom:18px; left:18px; font-family:var(--mono); font-size:10px;
+    color:var(--menta); border:1px solid rgba(91,233,192,.35); padding:3px 7px; border-radius:5px;
+  }
+  .doc-animado .etiqueta{
+    position:absolute; font-family:var(--mono); font-size:10.5px; padding:5px 9px; border-radius:7px;
+    background:#171b23; border:1px solid var(--line-forte); color:var(--texto);
+    animation:flutuar 5s ease-in-out infinite;
+  }
+  .etiqueta.cpf{top:14px; right:12px; animation-delay:.3s}
+  .etiqueta.sei{bottom:52px; right:14px; animation-delay:1.4s}
+  .acesso-lado .rodape{color:#5f6673; font-size:12px}
+  .acesso-form{display:flex; align-items:center; justify-content:center; padding:40px 24px}
+  .cartao-acesso{width:100%; max-width:390px}
+  .cartao-acesso h2{font-size:26px; margin-bottom:6px}
+  .cartao-acesso .sub{color:var(--suave); margin:0 0 26px; font-size:14px}
+  .campo{margin-bottom:14px}
+  .alternador{display:flex; gap:2px; padding:3px; border:1px solid var(--line); border-radius:11px;
+    background:rgba(255,255,255,.02); margin-bottom:24px}
+  .alternador button{flex:1; height:34px; border-radius:8px; font-weight:600; font-size:13px; color:var(--suave);
+    transition:.18s}
+  .alternador button.ativo{background:#1a1f29; color:var(--texto); box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+  .erro-login{margin-top:14px; font-size:13px; color:#ffb3b3; background:rgba(255,107,107,.08);
+    border:1px solid rgba(255,107,107,.3); border-radius:10px; padding:10px 12px}
+  .duvida{margin-top:20px; font-size:12px; color:#5f6673; text-align:center}
+
+  /* -------------------------------------------------------------- casca */
+  .casca{position:relative; z-index:1; display:grid; grid-template-columns:236px 1fr; min-height:100vh}
+  .lateral{
+    border-right:1px solid var(--line); padding:20px 14px; display:flex; flex-direction:column; gap:22px;
+    position:sticky; top:0; height:100vh; background:rgba(8,9,11,.7); backdrop-filter:blur(6px);
+  }
+  .lateral .topo{display:flex; flex-direction:column; gap:14px; padding:0 6px}
+  .org-caixa{position:relative}
+  .org-caixa select{height:38px; font-size:13px; font-weight:600; background:rgba(255,255,255,.03)}
+  nav.menu{display:flex; flex-direction:column; gap:2px}
+  nav.menu button{
+    display:flex; align-items:center; gap:10px; height:38px; padding:0 10px; border-radius:9px;
+    color:var(--suave); font-size:13.5px; font-weight:500; position:relative; transition:.15s;
+    text-align:left;
+  }
+  nav.menu button svg{width:16px; height:16px; opacity:.85}
+  nav.menu button:hover{color:var(--texto); background:rgba(255,255,255,.04)}
+  nav.menu button.ativa{color:var(--texto); background:rgba(200,247,81,.09)}
+  nav.menu button.ativa::before{
+    content:""; position:absolute; left:-14px; top:9px; bottom:9px; width:2px; border-radius:2px;
+    background:var(--lima); box-shadow:0 0 12px rgba(200,247,81,.8);
+  }
+  .lateral .base{margin-top:auto; display:flex; flex-direction:column; gap:12px; padding:0 6px}
+  .cota-mini{border:1px solid var(--line); border-radius:12px; padding:12px; background:rgba(255,255,255,.02)}
+  .cota-mini .cabeca{display:flex; justify-content:space-between; font-size:11px; color:var(--suave);
+    letter-spacing:.06em; text-transform:uppercase; margin-bottom:8px}
+  .cota-mini .trilha{height:5px; border-radius:4px; background:#1b1f27; overflow:hidden}
+  .cota-mini .trilha i{display:block; height:100%; width:0; background:var(--lima);
+    transition:width .8s cubic-bezier(.2,.8,.2,1)}
+  .usuario{display:flex; align-items:center; gap:9px; font-size:12.5px; color:var(--suave);
+    border-top:1px solid var(--line); padding-top:12px}
+  .usuario .avatar{width:26px; height:26px; border-radius:50%; flex:0 0 auto;
+    background:linear-gradient(140deg,#2a3140,#171b22); border:1px solid var(--line-forte);
+    display:grid; place-items:center; font-size:11px; color:var(--texto); text-transform:uppercase}
+  .usuario span{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+
+  .conteudo{min-width:0; padding:0 0 60px}
+  .barra-topo{
+    position:sticky; top:0; z-index:5; display:flex; align-items:center; justify-content:space-between;
+    gap:16px; padding:22px 30px 18px; background:linear-gradient(180deg,rgba(8,9,11,.96),rgba(8,9,11,.72));
+    backdrop-filter:blur(10px); border-bottom:1px solid var(--line);
+  }
+  .barra-topo h1{font-size:22px}
+  .barra-topo .sub{color:var(--suave); font-size:12.5px; margin-top:2px}
+  .barra-topo .acoes{display:flex; align-items:center; gap:10px}
+  .ao-vivo{display:inline-flex; align-items:center; gap:7px; font-size:12px; color:var(--suave);
+    border:1px solid var(--line); border-radius:999px; padding:6px 11px}
+  .ao-vivo i{width:7px; height:7px; border-radius:50%; background:var(--menta);
+    box-shadow:0 0 0 0 rgba(91,233,192,.6); animation:pulso 2.4s infinite}
+  .secao{padding:24px 30px 0; animation:entrar .45s cubic-bezier(.2,.8,.2,1) both}
+  @keyframes entrar{from{opacity:0; transform:translateY(12px)} to{opacity:1; transform:none}}
+
+  /* ------------------------------------------------------------ metricas */
+  .metricas{display:grid; grid-template-columns:1.35fr 1fr 1fr 1fr; gap:12px}
+  .metrica{
+    position:relative; border:1px solid var(--line); border-radius:var(--raio); padding:18px;
+    background:linear-gradient(170deg,var(--card-2),var(--card)); overflow:hidden;
+    transition:transform .25s, border-color .25s, box-shadow .25s;
+  }
+  .metrica:hover{transform:translateY(-2px); border-color:var(--line-forte); box-shadow:var(--sombra)}
+  .metrica .rotulo{font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--suave);
+    display:flex; justify-content:space-between; align-items:center; gap:8px}
+  .metrica .valor{font-size:34px; font-weight:600; margin-top:14px; letter-spacing:-.05em; line-height:1}
+  .metrica .valor small{font-size:13px; color:var(--suave); font-weight:500; letter-spacing:0; margin-left:4px}
+  .metrica .nota{color:#a9b2be; font-size:12px; margin-top:8px}
+  .metrica .trilha{height:4px; border-radius:4px; background:rgba(255,255,255,.07); margin-top:18px; overflow:hidden}
+  .metrica .trilha i{display:block; height:100%; width:0; border-radius:4px;
+    background:linear-gradient(90deg,var(--lima),var(--menta));
+    transition:width 1s cubic-bezier(.2,.8,.2,1)}
+  .metrica .trilha.alerta i{background:linear-gradient(90deg,var(--ambar),var(--vermelho))}
+  .metrica.destaque{padding-right:168px; min-height:148px}
+  .anel{position:absolute; right:20px; top:50%; transform:translateY(-50%); width:104px; height:104px}
+  .anel svg{transform:rotate(-90deg)}
+  .anel .fundo{stroke:rgba(255,255,255,.07)}
+  .anel .frente{stroke:var(--lima); stroke-linecap:round; transition:stroke-dashoffset 1.1s cubic-bezier(.2,.8,.2,1)}
+  .anel .texto{position:absolute; inset:0; display:grid; place-items:center; font-size:13px;
+    font-weight:600; color:var(--texto)}
+  .ponto{width:6px; height:6px; border-radius:50%; display:inline-block}
+  .ponto.ok{background:var(--menta)} .ponto.ruim{background:var(--vermelho)} .ponto.espera{background:var(--ambar)}
+
+  /* --------------------------------------------------------------- blocos */
+  .bloco{
+    border:1px solid var(--line); border-radius:var(--raio); background:var(--card);
+    margin-top:14px; overflow:hidden;
+  }
+  .bloco-topo{display:flex; align-items:center; justify-content:space-between; gap:12px;
+    padding:16px 18px; border-bottom:1px solid var(--line)}
+  .bloco-topo h3{font-size:14.5px}
+  .bloco-topo .dica{color:var(--suave); font-size:12px}
+  .bloco-corpo{padding:18px}
+  .grade2{display:grid; grid-template-columns:1fr 1fr; gap:14px; align-items:start}
+
+  /* -------------------------------------------------------------- upload */
+  .solta{
+    position:relative; border:1px dashed rgba(255,255,255,.16); border-radius:14px;
+    padding:20px; text-align:center; cursor:pointer; overflow:hidden;
+    transition:border-color .2s, background .2s, transform .2s;
+  }
+  .solta:hover{border-color:rgba(200,247,81,.45); background:rgba(200,247,81,.03)}
+  .solta.ativo{border-color:var(--lima); background:rgba(200,247,81,.06); transform:scale(1.005)}
+  .solta .orbita{
+    width:38px; height:38px; margin:0 auto 8px; border-radius:11px; display:grid; place-items:center;
+    border:1px solid rgba(200,247,81,.35); background:rgba(200,247,81,.08); color:var(--lima);
+    transition:transform .3s;
+  }
+  .solta:hover .orbita{transform:translateY(-3px) rotate(-4deg)}
+  .solta strong{display:block; font-size:14.5px; margin-bottom:4px}
+  .solta span{color:var(--suave); font-size:12.5px}
+  .enviando{margin-top:16px}
+  .enviando .linha-prog{height:6px; border-radius:6px; background:#1a1e26; overflow:hidden}
+  .enviando .linha-prog i{display:block; height:100%; width:0; border-radius:6px;
+    background:linear-gradient(90deg,var(--lima),var(--menta));
+    transition:width .25s; position:relative; overflow:hidden}
+  .enviando .linha-prog i::after{content:""; position:absolute; inset:0;
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,.5),transparent);
+    animation:brilho 1.2s linear infinite}
+  .enviando .texto{display:flex; justify-content:space-between; font-size:12px; color:var(--suave);
+    margin-top:8px}
+
+  /* --------------------------------------------------------------- tabela */
+  .rolagem{overflow:auto}
+  table{width:100%; border-collapse:collapse; font-size:13.5px}
+  thead th{position:sticky; top:0; background:var(--card); z-index:1;
+    font-size:10.5px; letter-spacing:.09em; text-transform:uppercase; color:#7b828d;
+    text-align:left; padding:12px 14px; border-bottom:1px solid var(--line); font-weight:600}
+  tbody td{padding:13px 14px; border-bottom:1px solid rgba(255,255,255,.05); vertical-align:middle}
+  tbody tr{transition:background .15s}
+  tbody tr:hover{background:rgba(255,255,255,.025)}
+  tbody tr:last-child td{border-bottom:0}
+  .arquivo{display:flex; align-items:center; gap:11px; min-width:0}
+  .arquivo .tipo{
+    width:32px; height:32px; border-radius:8px; flex:0 0 auto; display:grid; place-items:center;
+    font-family:var(--mono); font-size:9.5px; letter-spacing:.04em; color:var(--suave);
+    border:1px solid var(--line-forte); background:rgba(255,255,255,.03)
+  }
+  .arquivo .nome{font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:34ch}
+  .arquivo .hash{font-family:var(--mono); font-size:10.5px; color:#7b8492}
+  .selo-estado{display:inline-flex; align-items:center; gap:6px; font-size:11.5px; padding:4px 9px;
+    border-radius:999px; border:1px solid var(--line); color:var(--suave); white-space:nowrap}
+  .selo-estado i{width:6px; height:6px; border-radius:50%; background:currentColor}
+  .selo-estado.pronto{color:var(--menta); border-color:rgba(91,233,192,.28); background:rgba(91,233,192,.07)}
+  .selo-estado.erro{color:var(--vermelho); border-color:rgba(255,107,107,.3); background:rgba(255,107,107,.07)}
+  .selo-estado.fila{color:var(--ambar); border-color:rgba(255,194,75,.3); background:rgba(255,194,75,.06)}
+  .selo-estado.rodando{color:#8fc4ff; border-color:rgba(143,196,255,.3); background:rgba(143,196,255,.07)}
+  .selo-estado.rodando i{animation:pulso 1.6s infinite}
+  .acoes-tabela{display:flex; gap:4px; justify-content:flex-end; opacity:.55; transition:opacity .15s}
+  tr:hover .acoes-tabela{opacity:1}
+  .vazio{padding:34px 20px; text-align:center; color:var(--suave); font-size:13px}
+  .vazio strong{display:block; color:var(--texto); font-size:14px; margin-bottom:3px}
+  .esqueleto{padding:14px}
+  .esqueleto div{height:12px; border-radius:6px; margin-bottom:12px;
+    background:linear-gradient(90deg,#161a22,#1e232d,#161a22); background-size:200% 100%;
+    animation:carregando 1.3s linear infinite}
+
+  /* --------------------------------------------------------------- planos */
+  .planos{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+  .plano{border:1px solid var(--line); border-radius:var(--raio); padding:20px; background:var(--card);
+    position:relative; overflow:hidden}
+  .plano.destaque{background:linear-gradient(170deg,rgba(200,247,81,.08),var(--card));
+    border-color:rgba(200,247,81,.35)}
+  .plano .nome{font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--suave)}
+  .plano .preco{font-size:38px; letter-spacing:-.05em; margin:8px 0 2px}
+  .plano .preco small{font-size:13px; color:var(--suave); letter-spacing:0}
+  .plano ul{list-style:none; padding:0; margin:16px 0 18px; display:grid; gap:7px; font-size:13px; color:#b9c0c9}
+  .plano li{display:flex; gap:8px; align-items:center}
+  .plano li::before{content:""; width:5px; height:5px; border-radius:50%; background:var(--lima); flex:0 0 auto}
+
+  /* --------------------------------------------------------------- avisos */
+  .faixa{margin-top:12px; font-size:13px; border-radius:10px; padding:11px 13px;
+    border:1px solid var(--line-forte); background:rgba(255,255,255,.03); color:#cfd5dc; white-space:pre-wrap}
+  .faixa.alerta{border-color:rgba(255,194,75,.35); background:rgba(255,194,75,.07); color:#ffd98a}
+
+  #toasts{position:fixed; right:20px; bottom:20px; z-index:60; display:flex; flex-direction:column;
+    gap:8px; align-items:flex-end; pointer-events:none}
+  .toast{
+    pointer-events:auto; min-width:220px; max-width:360px; padding:12px 14px; border-radius:11px;
+    border:1px solid var(--line-forte); background:#151a22; color:var(--texto); font-size:13px;
+    box-shadow:0 20px 40px -20px #000; animation:toast .3s cubic-bezier(.2,.8,.2,1) both;
+    display:flex; gap:9px; align-items:flex-start;
+  }
+  .toast i{width:7px; height:7px; border-radius:50%; margin-top:6px; flex:0 0 auto; background:var(--menta)}
+  .toast.erro i{background:var(--vermelho)}
+  .toast.aviso i{background:var(--ambar)}
+  .toast.saindo{animation:toastSai .25s ease forwards}
+
+  dialog{border:1px solid var(--line-forte); background:#11151c; color:var(--texto);
+    border-radius:16px; padding:0; width:min(520px,calc(100% - 32px)); box-shadow:0 40px 90px -30px #000}
+  dialog::backdrop{background:rgba(4,6,9,.75); backdrop-filter:blur(3px)}
+  dialog .corpo{padding:22px}
+  dialog h2{font-size:19px; margin-bottom:6px}
+  .copia{display:flex; gap:8px; align-items:center; margin:14px 0 18px; padding:11px;
+    border:1px solid var(--line-forte); border-radius:10px; background:#0b0e13}
+  .copia code{flex:1; overflow:auto; white-space:nowrap; font-size:12px; color:var(--menta)}
+  .linha-campos{display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap}
+  .linha-campos > div{flex:1 1 170px}
+
+  @keyframes varredura{0%{top:-34%} 55%,100%{top:104%}}
+  @keyframes flutuar{0%,100%{transform:translateY(0)} 50%{transform:translateY(-7px)}}
+  @keyframes pulso{0%{box-shadow:0 0 0 0 currentColor; opacity:1} 70%{box-shadow:0 0 0 7px transparent; opacity:.75} 100%{box-shadow:0 0 0 0 transparent}}
+  @keyframes brilho{from{transform:translateX(-100%)} to{transform:translateX(100%)}}
+  @keyframes carregando{from{background-position:200% 0} to{background-position:-200% 0}}
+  @keyframes toast{from{opacity:0; transform:translateY(12px) scale(.98)} to{opacity:1; transform:none}}
+  @keyframes toastSai{to{opacity:0; transform:translateY(8px) scale(.98)}}
+
+  @media (max-width:1080px){
+    .metricas{grid-template-columns:1fr 1fr}
+    .metrica.destaque{padding-right:18px; min-height:0}
+    .anel{position:relative; right:auto; top:auto; transform:none; margin-top:12px; width:88px; height:88px}
+  }
+  @media (max-width:560px){
+    .metricas{grid-template-columns:1fr}
+    .metrica.destaque{padding-right:18px}
+    .barra-topo{flex-wrap:wrap; gap:10px}
+    .barra-topo .acoes{gap:6px; flex-wrap:wrap}
+    .barra-topo h1{font-size:20px}
+    .ao-vivo{font-size:11px; padding:5px 9px}
+    .metrica .valor{font-size:30px}
+    .bloco-topo{flex-wrap:wrap}
+  }
+  @media (max-width:900px){
+    .acesso{grid-template-columns:1fr}
+    .acesso-lado{display:none}
+    .casca{grid-template-columns:1fr}
+    .lateral{position:static; height:auto; flex-direction:row; align-items:center; gap:12px;
+      overflow-x:auto; padding:12px 14px; border-right:0; border-bottom:1px solid var(--line)}
+    .lateral .topo{flex-direction:row; align-items:center; padding:0; gap:10px}
+    .lateral .base{display:none}
+    nav.menu{flex-direction:row; gap:2px}
+    nav.menu button{height:34px; white-space:nowrap}
+    nav.menu button.ativa::before{display:none}
+    .barra-topo{padding:16px 18px}
+    .secao{padding:18px 18px 0}
+    .grade2,.planos{grid-template-columns:1fr}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.001ms !important; animation-iteration-count:1 !important;
+      transition-duration:.001ms !important}
+  }
 </style>
 </head>
 <body>
 
-<section id="telaLogin" class="login">
-  <div class="marca" style="justify-content:center; margin-bottom:18px">
-    <span class="logo"></span><span>DocExtract Cloud</span>
-  </div>
-  <div class="card">
-    <div class="troca">
-      <button id="abaEntrar" class="ativa">Entrar</button>
-      <button id="abaCriar">Criar conta</button>
+<!-- ============================================================ ACESSO -->
+<section id="telaLogin" class="acesso">
+  <aside class="acesso-lado">
+    <div class="marca"><span class="sinal"></span><span>DocExtract Cloud</span></div>
+    <div class="acesso-texto">
+      <h1>Documento entra. <em>Dado sai.</em></h1>
+      <p>CPF, CNPJ, SEI, PA, CEP e placa extraídos com confiança por campo, e o resultado
+        chega por webhook assinado no seu sistema.</p>
+      <div class="doc-animado" aria-hidden="true">
+        <div class="linha curta"></div>
+        <div class="linha"></div>
+        <div class="linha destaque"></div>
+        <div class="linha media"></div>
+        <div class="linha"></div>
+        <div class="linha curta"></div>
+        <span class="selo">SHA-256 verificado</span>
+        <span class="etiqueta cpf">CPF 1.0</span>
+        <span class="etiqueta sei">SEI 0.9</span>
+      </div>
     </div>
-    <h1 id="tituloAuth">Bem-vindo de volta</h1>
-    <p id="subAuth">Extraia CPF, CNPJ, SEI e placa de PDFs em segundos.</p>
-    <div><label for="email">E-mail</label><input id="email" type="email" autocomplete="username" placeholder="voce@empresa.com"></div>
-    <div><label for="senha">Senha</label><input id="senha" type="password" autocomplete="current-password" placeholder="minimo 8 caracteres"></div>
-    <button id="btnAuth">Entrar</button>
-    <div id="erroLogin" class="erro oculto"></div>
+    <div class="rodape">FastAPI + fila + OCR + multi-tenant</div>
+  </aside>
+
+  <div class="acesso-form">
+    <div class="cartao-acesso">
+      <h2 id="tituloAuth">Entrar no console</h2>
+      <p class="sub" id="subAuth">Sua organização já está pronta do outro lado.</p>
+
+      <div class="alternador">
+        <button id="abaEntrar" class="ativo">Entrar</button>
+        <button id="abaCriar">Criar conta</button>
+      </div>
+
+      <div class="campo">
+        <label for="email">E-mail</label>
+        <input id="email" type="email" autocomplete="username" placeholder="voce@empresa.com">
+      </div>
+      <div class="campo">
+        <label for="senha">Senha</label>
+        <input id="senha" type="password" autocomplete="current-password" placeholder="mínimo 8 caracteres">
+      </div>
+      <button id="btnAuth" class="btn" style="width:100%; height:44px">Entrar</button>
+      <div id="erroLogin" class="erro-login oculto"></div>
+      <div class="duvida">Painel de demonstração: crie uma conta grátis e teste.</div>
+    </div>
   </div>
-  <div class="rodape">FastAPI + fila + OCR + webhooks assinados</div>
 </section>
 
-<section id="telaApp" class="oculto">
-  <header class="topo">
-    <div class="marca"><span class="logo"></span><span>DocExtract</span></div>
-    <div class="dir">
-      <select id="seletorOrg" style="width:auto; min-width:170px" title="Organizacao"></select>
-      <span id="seloPapel" class="pill"></span>
-      <span id="seloPlano" class="pill"></span>
-      <span id="emailLogado" class="pill"></span>
-      <button class="sec mini" id="btnSair">Sair</button>
-    </div>
-  </header>
-
-  <main>
-    <div id="faixaErro" class="erro oculto"></div>
-
-    <div class="grade m4">
-      <div class="card">
-        <h3>Documentos no mes</h3>
-        <div class="numero" id="mDocs">-</div>
-        <div class="barra" id="bDocs"><i style="width:0%"></i></div>
-      </div>
-      <div class="card">
-        <h3>Paginas processadas</h3>
-        <div class="numero" id="mPaginas">-</div>
-        <div class="barra" id="bPaginas"><i style="width:0%"></i></div>
-      </div>
-      <div class="card">
-        <h3>Armazenamento</h3>
-        <div class="numero" id="mStorage">-</div>
-        <div class="barra" id="bStorage"><i style="width:0%"></i></div>
-      </div>
-      <div class="card">
-        <h3>Fila agora</h3>
-        <div class="numero" id="mFila">-</div>
-        <div style="color:var(--suave); font-size:12px" id="mFilaDetalhe">aguardando / rodando / erro</div>
-      </div>
+<!-- ============================================================== APP -->
+<section id="telaApp" class="casca oculto">
+  <aside class="lateral">
+    <div class="topo">
+      <div class="marca"><span class="sinal"></span><span>DocExtract</span></div>
+      <div class="org-caixa"><select id="seletorOrg" title="Organizacao"></select></div>
     </div>
 
-    <div class="abas">
-      <button data-aba="documentos" class="ativa">Documentos</button>
-      <button data-aba="chaves">Chaves de API</button>
-      <button data-aba="webhooks">Webhooks</button>
-      <button data-aba="equipe">Equipe</button>
-      <button data-aba="plano">Plano</button>
-    </div>
+    <nav class="menu">
+      <button data-aba="documentos" class="ativa">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M14 3v5h5"/><path d="M19 21H5V3h9l5 5v13Z"/></svg>
+        Documentos</button>
+      <button data-aba="chaves">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 4l3 3M14 7l2 2"/></svg>
+        Chaves de API</button>
+      <button data-aba="webhooks">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3v9"/><path d="M5 12a7 7 0 0 0 14 0"/><path d="M4 21h16"/></svg>
+        Webhooks</button>
+      <button data-aba="equipe">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.4 6-5.4s6 2.1 6 5.4"/><path d="M16 5.4A3.2 3.2 0 0 1 18 11"/></svg>
+        Equipe</button>
+      <button data-aba="plano">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 8h18"/><path d="M5 8v11h14V8"/><path d="M9 3h6l1 5H8l1-5Z"/></svg>
+        Plano</button>
+    </nav>
 
-    <section id="aba-documentos">
-      <div class="card" style="margin-bottom:14px">
-        <div id="drop" class="drop">
-          <strong>Arraste um PDF aqui</strong> ou <span style="color:var(--acento2)">clique para escolher</span><br>
-          <span style="font-size:12px">PDF, TXT, CSV ou MD - ate 10 MB</span>
-          <input id="arquivo" type="file" class="oculto" accept=".pdf,.txt,.csv,.md">
+    <div class="base">
+      <div class="cota-mini">
+        <div class="cabeca"><span>Plano e cota</span><span id="cotaMiniTxt">-</span></div>
+        <div class="trilha"><i id="cotaMiniBarra"></i></div>
+      </div>
+      <div class="usuario">
+        <div class="avatar" id="avatarUser">?</div>
+        <span id="emailLogado">-</span>
+        <button class="btn icone mini" id="btnSair" title="Sair" style="margin-left:auto">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 4h4v16h-4"/><path d="M10 8l-4 4 4 4"/><path d="M6 12h10"/></svg>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="conteudo">
+    <header class="barra-topo">
+      <div>
+        <h1 id="tituloSecao">Documentos</h1>
+        <div class="sub" id="subSecao">arraste um arquivo, o resto é com a fila</div>
+      </div>
+      <div class="acoes">
+        <span id="seloPapel" class="selo-estado">-</span>
+        <span id="seloPlano" class="selo-estado">-</span>
+        <span class="ao-vivo"><i></i><span id="estadoFila">fila ociosa</span></span>
+      </div>
+    </header>
+
+    <section class="secao" id="faixaErroBox">
+      <div id="faixaErro" class="faixa oculto"></div>
+    </section>
+
+    <section class="secao" id="aba-documentos">
+      <div class="metricas">
+        <div class="metrica destaque">
+          <div class="rotulo"><span>Documentos no mês</span><span class="ponto ok"></span></div>
+          <div class="valor num"><span id="mDocs">0</span><small id="mDocsLimite">/ 0</small></div>
+          <div class="nota" id="mDocsNota">renova no início do mês</div>
+          <div class="anel">
+            <svg width="104" height="104" viewBox="0 0 104 104">
+              <circle class="fundo" cx="52" cy="52" r="44" fill="none" stroke-width="7"/>
+              <circle class="frente" id="anelDocs" cx="52" cy="52" r="44" fill="none" stroke-width="7"/>
+            </svg>
+            <div class="texto" id="anelDocsTxt">0%</div>
+          </div>
         </div>
-        <div id="progressoBox" class="oculto" style="margin-top:12px">
-          <progress id="progresso" value="0" max="100"></progress>
-          <div style="font-size:12px; color:var(--suave)" id="progressoTxt">enviando...</div>
+        <div class="metrica">
+          <div class="rotulo"><span>Páginas</span></div>
+          <div class="valor num"><span id="mPaginas">0</span><small id="mPaginasLimite">/ 0</small></div>
+          <div class="trilha" id="bPaginas"><i></i></div>
         </div>
-        <div id="erroUpload" class="erro oculto"></div>
+        <div class="metrica">
+          <div class="rotulo"><span>Armazenamento</span></div>
+          <div class="valor num"><span id="mStorage">0</span><small id="mStorageLimite">/ 0 MB</small></div>
+          <div class="trilha" id="bStorage"><i></i></div>
+        </div>
+        <div class="metrica">
+          <div class="rotulo"><span>Fila agora</span></div>
+          <div class="valor num" id="mFila">0</div>
+          <div class="nota" id="mFilaDetalhe">aguardando / rodando / erro</div>
+        </div>
       </div>
 
-      <div class="card">
-        <div class="linha" style="justify-content:space-between; margin-bottom:10px">
-          <h3 style="margin:0">Ultimos documentos</h3>
-          <button class="sec mini" id="btnAtualizar">Atualizar</button>
+      <div class="bloco">
+        <div class="bloco-topo">
+          <h3>Enviar documento</h3>
+          <span class="dica">PDF, TXT, CSV ou MD — até 10 MB</span>
         </div>
-        <div style="overflow:auto">
+        <div class="bloco-corpo">
+          <div id="drop" class="solta">
+            <div class="orbita">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+            </div>
+            <strong>Arraste e solte aqui</strong>
+            <span>ou clique para escolher um arquivo</span>
+            <input id="arquivo" type="file" class="oculto" accept=".pdf,.txt,.csv,.md">
+          </div>
+          <div id="progressoBox" class="enviando oculto">
+            <div class="linha-prog"><i id="progressoBarra"></i></div>
+            <div class="texto"><span id="progressoTxt">enviando...</span><span id="progressoPct">0%</span></div>
+          </div>
+          <div id="erroUpload" class="faixa alerta oculto"></div>
+        </div>
+      </div>
+
+      <div class="bloco">
+        <div class="bloco-topo">
+          <h3>Últimos documentos</h3>
+          <button class="btn ghost mini" id="btnAtualizar">Atualizar</button>
+        </div>
+        <div class="rolagem">
           <table>
             <thead><tr><th>Arquivo</th><th>Status</th><th>Paginas</th><th>Campos</th><th>Enviado</th><th></th></tr></thead>
             <tbody id="tabelaDocs"></tbody>
           </table>
         </div>
-        <div id="vazioDocs" class="vazio oculto">Nenhum documento ainda. Solta um PDF ai.</div>
+        <div id="esqueletoDocs" class="esqueleto"><div></div><div></div><div style="width:70%"></div></div>
+        <div id="vazioDocs" class="vazio oculto"><strong>Nada por aqui ainda</strong>Solte um PDF acima para ver a extração acontecer.</div>
       </div>
     </section>
 
-    <section id="aba-chaves" class="oculto">
-      <div class="card" style="margin-bottom:14px">
-        <h3>Nova chave</h3>
-        <div class="linha">
-          <div><label for="nomeChave">Nome</label><input id="nomeChave" placeholder="integracao n8n"></div>
-          <div><label for="papelChave">Permissao</label>
-            <select id="papelChave"><option value="member">member - le e envia</option><option value="viewer">viewer - so le</option></select>
+    <!-- ====================================================== CHAVES -->
+    <section class="secao oculto" id="aba-chaves">
+      <div class="bloco" style="margin-top:0">
+        <div class="bloco-topo"><h3>Nova chave de API</h3><span class="dica">aparece uma única vez</span></div>
+        <div class="bloco-corpo">
+          <div class="linha-campos">
+            <div><label for="nomeChave">Nome</label><input id="nomeChave" placeholder="integracao n8n"></div>
+            <div><label for="papelChave">Permissao</label>
+              <select id="papelChave">
+                <option value="member">member — lê e envia</option>
+                <option value="viewer">viewer — só lê</option>
+              </select>
+            </div>
+            <div style="flex:0 0 auto"><button class="btn" id="btnCriarChave">Criar chave</button></div>
           </div>
-          <div style="flex:0 0 auto"><button id="btnCriarChave">Criar chave</button></div>
+          <div class="faixa oculto" id="avisoChave"></div>
         </div>
-        <div class="aviso oculto" id="avisoChave"></div>
       </div>
-      <div class="card">
-        <table>
-          <thead><tr><th>Nome</th><th>Prefixo</th><th>Papel</th><th>Ultimo uso</th><th></th></tr></thead>
-          <tbody id="tabelaChaves"></tbody>
-        </table>
-        <div id="vazioChaves" class="vazio oculto">Nenhuma chave ativa.</div>
+      <div class="bloco">
+        <div class="bloco-topo"><h3>Chaves ativas</h3><span class="dica">hash SHA-256 no banco</span></div>
+        <div class="rolagem">
+          <table>
+            <thead><tr><th>Nome</th><th>Prefixo</th><th>Papel</th><th>Último uso</th><th></th></tr></thead>
+            <tbody id="tabelaChaves"></tbody>
+          </table>
+        </div>
+        <div id="vazioChaves" class="vazio oculto"><strong>Nenhuma chave ativa</strong>Crie uma para integrar sem usar login.</div>
       </div>
     </section>
 
-    <section id="aba-webhooks" class="oculto">
-      <div class="card" style="margin-bottom:14px">
-        <h3>Novo webhook</h3>
-        <div class="linha">
-          <div style="flex:2 1 320px"><label for="urlWebhook">URL (http/https)</label><input id="urlWebhook" placeholder="https://seu-sistema.com/hooks/docextract"></div>
-          <div><label for="eventoWebhook">Eventos</label><input id="eventoWebhook" value="document.processed"></div>
-          <div style="flex:0 0 auto"><button id="btnCriarWebhook">Criar</button></div>
-        </div>
-        <div class="aviso">Cada entrega vem com <span class="mono">X-Docextract-Signature: sha256=HMAC(corpo, segredo)</span>. Retry automatico em 5xx e timeout; 4xx nao repete.</div>
-      </div>
-      <div class="card">
-        <table>
-          <thead><tr><th>URL</th><th>Eventos</th><th>Ultimo status</th><th></th></tr></thead>
-          <tbody id="tabelaWebhooks"></tbody>
-        </table>
-        <div id="vazioWebhooks" class="vazio oculto">Nenhum webhook configurado.</div>
-        <div id="entregasWebhook" style="margin-top:16px"></div>
-      </div>
-    </section>
-
-    <section id="aba-equipe" class="oculto">
-      <div class="card" style="margin-bottom:14px">
-        <h3>Convidar pessoa</h3>
-        <div class="linha">
-          <div style="flex:2 1 260px"><label for="emailConvite">E-mail</label><input id="emailConvite" type="email" placeholder="colega@empresa.com"></div>
-          <div><label for="papelConvite">Papel</label>
-            <select id="papelConvite"><option value="member">member</option><option value="viewer">viewer</option><option value="admin">admin</option></select>
+    <!-- ==================================================== WEBHOOKS -->
+    <section class="secao oculto" id="aba-webhooks">
+      <div class="bloco" style="margin-top:0">
+        <div class="bloco-topo"><h3>Novo webhook</h3><span class="dica">HMAC-SHA256 por entrega</span></div>
+        <div class="bloco-corpo">
+          <div class="linha-campos">
+            <div style="flex:2 1 300px"><label for="urlWebhook">URL</label><input id="urlWebhook" placeholder="https://seu-sistema.com/hooks/docextract"></div>
+            <div><label for="eventoWebhook">Eventos</label><input id="eventoWebhook" value="document.processed"></div>
+            <div style="flex:0 0 auto"><button class="btn" id="btnCriarWebhook">Criar</button></div>
           </div>
-          <div style="flex:0 0 auto"><button id="btnConvidar">Gerar convite</button></div>
+          <div class="faixa" style="margin-top:12px">Assinatura no header <span class="mono">X-Docextract-Signature: sha256=...</span>.
+            Retry em 5xx e timeout; 4xx não repete.</div>
         </div>
-        <div id="conviteGerado" class="aviso oculto"></div>
       </div>
-      <div class="card" style="margin-bottom:14px">
-        <h3>Membros</h3>
-        <table>
-          <thead><tr><th>E-mail</th><th>Papel</th><th>Desde</th><th></th></tr></thead>
-          <tbody id="tabelaMembros"></tbody>
-        </table>
+      <div class="bloco">
+        <div class="bloco-topo"><h3>Endpoints</h3><span class="dica">clique em entregas para auditar</span></div>
+        <div class="rolagem">
+          <table>
+            <thead><tr><th>URL</th><th>Eventos</th><th>Ultimo status</th><th></th></tr></thead>
+            <tbody id="tabelaWebhooks"></tbody>
+          </table>
+        </div>
+        <div id="vazioWebhooks" class="vazio oculto"><strong>Nenhum webhook</strong>Avisamos seu sistema quando o documento termina.</div>
+        <div class="bloco-corpo oculto" id="entregasWebhook"></div>
       </div>
-      <div class="card">
-        <h3>Convites pendentes</h3>
-        <table>
-          <thead><tr><th>E-mail</th><th>Papel</th><th>Expira</th><th></th></tr></thead>
-          <tbody id="tabelaConvites"></tbody>
-        </table>
-        <div style="margin-top:14px">
-          <label for="tokenConvite">Aceitar um convite (cole o token)</label>
-          <div class="linha"><div><input id="tokenConvite" placeholder="token do convite"></div>
-          <div style="flex:0 0 auto"><button class="sec" id="btnAceitar">Aceitar</button></div></div>
+    </section>
+
+    <!-- ====================================================== EQUIPE -->
+    <section class="secao oculto" id="aba-equipe">
+      <div class="bloco" style="margin-top:0">
+        <div class="bloco-topo"><h3>Convidar pessoa</h3><span class="dica">token válido por 7 dias</span></div>
+        <div class="bloco-corpo">
+          <div class="linha-campos">
+            <div style="flex:2 1 260px"><label for="emailConvite">E-mail</label><input id="emailConvite" type="email" placeholder="colega@empresa.com"></div>
+            <div><label for="papelConvite">Papel</label>
+              <select id="papelConvite"><option value="member">member</option><option value="viewer">viewer</option><option value="admin">admin</option></select>
+            </div>
+            <div style="flex:0 0 auto"><button class="btn" id="btnConvidar">Gerar convite</button></div>
+          </div>
+          <div id="conviteGerado" class="faixa alerta oculto"></div>
+        </div>
+      </div>
+      <div class="grade2">
+        <div class="bloco">
+          <div class="bloco-topo"><h3>Membros</h3></div>
+          <div class="rolagem">
+            <table>
+              <thead><tr><th>E-mail</th><th>Papel</th><th></th></tr></thead>
+              <tbody id="tabelaMembros"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="bloco">
+          <div class="bloco-topo"><h3>Convites pendentes</h3></div>
+          <div class="rolagem">
+            <table>
+              <thead><tr><th>E-mail</th><th>Expira</th><th></th></tr></thead>
+              <tbody id="tabelaConvites"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="bloco">
+        <div class="bloco-corpo">
+          <label for="tokenConvite">Aceitar convite</label>
+          <div class="linha-campos">
+            <div><input id="tokenConvite" placeholder="cole o token recebido"></div>
+            <div style="flex:0 0 auto"><button class="btn ghost" id="btnAceitar">Aceitar</button></div>
+          </div>
         </div>
       </div>
     </section>
 
-    <section id="aba-plano" class="oculto">
-      <div class="grade m2" id="cartoesPlanos"></div>
-      <div class="card" style="margin-top:14px">
-        <h3>Cobranca</h3>
-        <p style="color:var(--suave); margin:0">
-          Modo teste: o upgrade so' acontece quando um evento assinado chega em
-          <span class="mono">POST /billing/webhook</span>. Em producao, o botao abre a sessao do Stripe.
-        </p>
-        <div id="retornoCheckout" class="aviso oculto"></div>
+    <!-- ======================================================= PLANO -->
+    <section class="secao oculto" id="aba-plano">
+      <div class="planos" id="cartoesPlanos"></div>
+      <div class="bloco">
+        <div class="bloco-topo"><h3>Cobranca</h3><span class="dica">modo teste</span></div>
+        <div class="bloco-corpo">
+          <p style="color:var(--suave); margin:0 0 10px">
+            O upgrade só acontece quando chega um evento assinado em
+            <span class="mono">POST /billing/webhook</span>. Em produção, o botão abre a sessão do Stripe.
+          </p>
+          <div id="retornoCheckout" class="faixa oculto"></div>
+        </div>
       </div>
     </section>
-
-    <div class="rodape">DocExtract Cloud v3 - multi-tenant, cotas, webhooks e auditoria de uso</div>
-  </main>
+  </div>
 </section>
 
+<div id="toasts"></div>
+
 <dialog id="modalChave">
-  <div class="conteudo">
-    <h2 style="font-size:19px">Copie a chave agora</h2>
-    <p style="color:var(--suave)">Ela nao aparece de novo: guardamos apenas o hash.</p>
-    <div class="copiar"><code id="chaveNova"></code><button class="mini" id="btnCopiar">Copiar</button></div>
-    <button class="sec" id="btnFecharModal" style="width:100%">Ja copiei</button>
+  <div class="corpo">
+    <h2>Copie a chave agora</h2>
+    <p style="color:var(--suave); margin:0">Ela não aparece de novo: o banco guarda apenas o hash.</p>
+    <div class="copia"><code id="chaveNova"></code><button class="btn ghost mini" id="btnCopiar">Copiar</button></div>
+    <button class="btn" id="btnFecharModal" style="width:100%">Já copiei</button>
   </div>
 </dialog>
 
 <script>
-const estado = { token: localStorage.getItem("dx_token") || "", email: "", orgs: [], org: null, docs: [], timer: null, aba: "documentos" };
+const estado = {
+  token: localStorage.getItem("dx_token") || "",
+  email: localStorage.getItem("dx_email") || "",
+  orgs: [], org: null, docs: [], timer: null, aba: "documentos", carregando: false
+};
 
 const $ = (id) => document.getElementById(id);
-const mostrar = (id, sim = true) => $(id).classList.toggle("oculto", !sim);
-const escapar = (texto) => String(texto ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const mostrar = (id, sim = true) => { const el = $(id); if (el) el.classList.toggle("oculto", !sim); };
+const escapar = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const dataCurta = (iso) => iso ? new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "-";
 
-function erro(mensagem) {
-  const alvo = $("faixaErro");
-  alvo.textContent = typeof mensagem === "string" ? mensagem : JSON.stringify(mensagem, null, 2);
-  mostrar("faixaErro", true);
-  clearTimeout(erro.t);
-  erro.t = setTimeout(() => mostrar("faixaErro", false), 9000);
+/* ------------------------------------------------------------- toasts */
+function toast(mensagem, tipo = "ok") {
+  const alvo = $("toasts");
+  const el = document.createElement("div");
+  el.className = "toast " + tipo;
+  el.innerHTML = "<i></i><span></span>";
+  el.querySelector("span").textContent = mensagem;
+  alvo.appendChild(el);
+  setTimeout(() => { el.classList.add("saindo"); setTimeout(() => el.remove(), 260); }, tipo === "erro" ? 6500 : 3800);
 }
+function erro(mensagem) { toast(typeof mensagem === "string" ? mensagem : JSON.stringify(mensagem), "erro"); }
 
 function mensagemDe(dados) {
   if (!dados) return "erro desconhecido";
   if (typeof dados.detail === "string") return dados.detail;
-  if (dados.detail) return dados.detail.message + (dados.detail.limite ? " (limite " + dados.detail.limite + ")" : "");
+  if (dados.detail && dados.detail.message) {
+    return dados.detail.message + (dados.detail.limite ? " (limite " + dados.detail.limite + ")" : "");
+  }
   return JSON.stringify(dados);
 }
 
+/* ---------------------------------------------------------------- api */
 async function api(caminho, opcoes = {}) {
   const cabecalhos = Object.assign({}, opcoes.headers || {});
   if (estado.token) cabecalhos.Authorization = "Bearer " + estado.token;
@@ -331,23 +742,44 @@ async function api(caminho, opcoes = {}) {
   return dados;
 }
 
-/* ------------------------------------------------------------- login */
+/* ------------------------------------------------------------ contagem */
+function animarNumero(el, alvo, sufixo = "") {
+  const inicio = Number(el.dataset.valor || 0);
+  el.dataset.valor = alvo;
+  if (inicio === alvo) { el.textContent = alvo + sufixo; return; }
+  const t0 = performance.now(), duracao = 650;
+  function passo(t) {
+    const p = Math.min((t - t0) / duracao, 1);
+    const suave = 1 - Math.pow(1 - p, 3);
+    el.textContent = Math.round(inicio + (alvo - inicio) * suave) + sufixo;
+    if (p < 1) requestAnimationFrame(passo);
+  }
+  requestAnimationFrame(passo);
+  // aba em segundo plano congela rAF: garante o valor final de qualquer jeito
+  setTimeout(() => { el.textContent = alvo + sufixo; }, duracao + 80);
+}
+
+/* -------------------------------------------------------------- login */
 let modoAuth = "entrar";
 $("abaEntrar").onclick = () => trocarModo("entrar");
 $("abaCriar").onclick = () => trocarModo("criar");
 
 function trocarModo(modo) {
   modoAuth = modo;
-  $("abaEntrar").classList.toggle("ativa", modo === "entrar");
-  $("abaCriar").classList.toggle("ativa", modo === "criar");
-  $("tituloAuth").textContent = modo === "entrar" ? "Bem-vindo de volta" : "Crie seu workspace";
-  $("subAuth").textContent = modo === "entrar" ? "Extraia CPF, CNPJ, SEI e placa de PDFs em segundos." : "Sua conta ja nasce com uma organizacao pronta.";
+  $("abaEntrar").classList.toggle("ativo", modo === "entrar");
+  $("abaCriar").classList.toggle("ativo", modo === "criar");
+  $("tituloAuth").textContent = modo === "entrar" ? "Entrar no console" : "Criar sua conta";
+  $("subAuth").textContent = modo === "entrar"
+    ? "Sua organização já está pronta do outro lado."
+    : "A conta já nasce com um workspace e cota grátis.";
   $("btnAuth").textContent = modo === "entrar" ? "Entrar" : "Criar conta";
 }
 
 $("btnAuth").onclick = async () => {
   const email = $("email").value.trim();
   const senha = $("senha").value;
+  const botao = $("btnAuth");
+  botao.disabled = true;
   try {
     if (modoAuth === "criar") {
       await api("/auth/register", { method: "POST", corpo: { email, password: senha } });
@@ -357,10 +789,13 @@ $("btnAuth").onclick = async () => {
     estado.email = email;
     localStorage.setItem("dx_token", estado.token);
     localStorage.setItem("dx_email", email);
+    $("erroLogin").classList.add("oculto");
     await entrar();
   } catch (e) {
     $("erroLogin").textContent = e.message;
     mostrar("erroLogin", true);
+  } finally {
+    botao.disabled = false;
   }
 };
 
@@ -375,21 +810,24 @@ function sair() {
 $("btnSair").onclick = sair;
 
 async function entrar() {
-  estado.email = estado.email || localStorage.getItem("dx_email") || "";
-  $("emailLogado").textContent = estado.email;
+  $("emailLogado").textContent = estado.email || "-";
+  $("avatarUser").textContent = (estado.email || "?").slice(0, 1);
   try {
     estado.orgs = await api("/orgs");
     if (!estado.orgs.length) {
       const nova = await api("/orgs", { method: "POST", corpo: { name: "Meu workspace" } });
       estado.orgs = [nova];
     }
-    estado.org = estado.org || estado.orgs[0];
-    $("seletorOrg").innerHTML = estado.orgs.map((o) => `<option value="${escapar(o.slug)}"${o.slug === estado.org.slug ? " selected" : ""}>${escapar(o.name)}</option>`).join("");
+    estado.org = estado.orgs.find((o) => estado.org && o.slug === estado.org.slug) || estado.orgs[0];
+    $("seletorOrg").innerHTML = estado.orgs.map((o) =>
+      `<option value="${escapar(o.slug)}"${o.slug === estado.org.slug ? " selected" : ""}>${escapar(o.name)}</option>`).join("");
     $("telaLogin").classList.add("oculto");
     $("telaApp").classList.remove("oculto");
     await carregarTudo();
     clearInterval(estado.timer);
-    estado.timer = setInterval(() => { if (estado.aba === "documentos") carregarDocumentos(); }, 4000);
+    estado.timer = setInterval(() => {
+      if (estado.aba === "documentos" && !estado.carregando) { carregarDocumentos(); carregarMetricas(); }
+    }, 4000);
   } catch (e) {
     erro(e.message);
     sair();
@@ -401,7 +839,15 @@ $("seletorOrg").onchange = async (evento) => {
   await carregarTudo();
 };
 
-/* ---------------------------------------------------------- carregar */
+/* ----------------------------------------------------------- carregar */
+const TITULOS = {
+  documentos: ["Documentos", "arraste um arquivo, o resto é com a fila"],
+  chaves: ["Chaves de API", "integração servidor a servidor sem login"],
+  webhooks: ["Webhooks", "o resultado chega assinado no seu sistema"],
+  equipe: ["Equipe", "quem entra, com qual papel"],
+  plano: ["Plano", "cota, uso e upgrade"]
+};
+
 async function carregarTudo() {
   await carregarMetricas();
   if (estado.aba === "documentos") await carregarDocumentos();
@@ -411,10 +857,14 @@ async function carregarTudo() {
   if (estado.aba === "plano") await carregarPlanos();
 }
 
+const CIRCUNFERENCIA = 2 * Math.PI * 44;
+
 function pintarBarra(id, percentual) {
   const barra = $(id);
+  if (!barra) return;
   barra.classList.toggle("alerta", percentual >= 80);
-  barra.firstElementChild.style.width = Math.min(percentual, 100) + "%";
+  const preenchimento = barra.querySelector("i");
+  if (preenchimento) preenchimento.style.width = Math.min(percentual, 100) + "%";
 }
 
 async function carregarMetricas() {
@@ -422,44 +872,85 @@ async function carregarMetricas() {
     const atual = await api("/orgs/current");
     estado.org = Object.assign({}, estado.org, atual);
     $("seloPapel").textContent = atual.role;
-    $("seloPlano").textContent = atual.plan.toUpperCase();
-    $("seloPlano").className = "pill " + (atual.plan === "pro" ? "pro" : "");
+    $("seloPlano").textContent = atual.plan === "pro" ? "PRO" : "FREE";
+    $("seloPlano").style.color = atual.plan === "pro" ? "var(--lima)" : "var(--suave)";
+
     const uso = atual.uso;
-    $("mDocs").textContent = uso.documentos.uso + " / " + uso.documentos.limite;
-    pintarBarra("bDocs", uso.documentos.percentual);
-    $("mPaginas").textContent = uso.paginas.uso + " / " + uso.paginas.limite;
+    animarNumero($("mDocs"), uso.documentos.uso);
+    $("mDocsLimite").textContent = "/ " + uso.documentos.limite;
+
+    const percentual = uso.documentos.percentual;
+    const anel = $("anelDocs");
+    anel.style.strokeDasharray = CIRCUNFERENCIA;
+    anel.style.strokeDashoffset = CIRCUNFERENCIA * (1 - Math.min(percentual, 100) / 100);
+    anel.style.stroke = percentual >= 80 ? "var(--vermelho)" : "var(--lima)";
+    $("anelDocsTxt").textContent = Math.round(percentual) + "%";
+    $("mDocsNota").textContent = "renova em " + uso.renova_em;
+
+    animarNumero($("mPaginas"), uso.paginas.uso);
+    $("mPaginasLimite").textContent = "/ " + uso.paginas.limite;
     pintarBarra("bPaginas", uso.paginas.percentual);
-    $("mStorage").textContent = uso.armazenamento_mb.uso + " MB";
+
+    $("mStorage").textContent = uso.armazenamento_mb.uso;
+    $("mStorageLimite").textContent = "/ " + uso.armazenamento_mb.limite + " MB";
     pintarBarra("bStorage", uso.armazenamento_mb.percentual);
+
+    $("cotaMiniTxt").textContent = uso.documentos.uso + "/" + uso.documentos.limite;
+    $("cotaMiniBarra").style.width = Math.min(uso.documentos.percentual, 100) + "%";
+
     const resumo = await api("/jobs/resumo");
-    $("mFila").textContent = (resumo.queued || 0) + (resumo.running || 0);
-    $("mFilaDetalhe").textContent = `${resumo.queued || 0} aguardando / ${resumo.running || 0} rodando / ${resumo.error || 0} erro`;
+    const ativos = (resumo.queued || 0) + (resumo.running || 0);
+    animarNumero($("mFila"), ativos);
+    $("mFilaDetalhe").textContent =
+      `${resumo.queued || 0} aguardando / ${resumo.running || 0} rodando / ${resumo.error || 0} erro`;
+    $("estadoFila").textContent = ativos ? ativos + " em processamento" : "fila ociosa";
   } catch (e) { erro(e.message); }
 }
 
-/* --------------------------------------------------------- documentos */
-const STATUS = { queued: "na fila", running: "processando", done: "pronto", ready: "pronto", error: "erro", sem_texto: "sem texto" };
+/* -------------------------------------------------------- documentos */
+const ESTADOS = {
+  queued: ["fila", "na fila"], running: ["rodando", "processando"],
+  done: ["pronto", "pronto"], ready: ["pronto", "pronto"],
+  error: ["erro", "erro"], sem_texto: ["erro", "sem texto"]
+};
 
 async function carregarDocumentos() {
+  if (estado.carregando) return;
+  estado.carregando = true;
   try {
     estado.docs = await api("/documents?limite=25");
     const corpo = $("tabelaDocs");
-    corpo.innerHTML = estado.docs.map((doc) => {
+    corpo.innerHTML = estado.docs.map((doc, indice) => {
       const campos = doc.fields ? doc.fields.length : 0;
-      return `<tr>
-        <td><div style="font-weight:600">${escapar(doc.filename)}</div><div class="mono" style="color:var(--suave)">${escapar((doc.sha256 || "").slice(0, 12))}</div></td>
-        <td><span class="status ${escapar(doc.status)}">${escapar(STATUS[doc.status] || doc.status)}</span></td>
-        <td>${doc.pages || 0}</td>
-        <td>${campos}</td>
-        <td>${dataCurta(doc.created_at)}</td>
-        <td style="text-align:right; white-space:nowrap">
-          <button class="sec mini" onclick="baixar(${doc.id})">baixar</button>
-          <button class="sec mini" onclick="reprocessar(${doc.id})">reprocessar</button>
-          <button class="perigo mini" onclick="apagar(${doc.id})">x</button>
-        </td></tr>`;
+      const [classe, rotulo] = ESTADOS[doc.status] || ["", doc.status];
+      const extensao = (doc.filename.split(".").pop() || "bin").slice(0, 4).toUpperCase();
+      return `<tr style="animation:entrar .4s ${Math.min(indice * 35, 350)}ms both">
+        <td><div class="arquivo">
+          <div class="tipo">${escapar(extensao)}</div>
+          <div style="min-width:0">
+            <div class="nome">${escapar(doc.filename)}</div>
+            <div class="hash">${escapar((doc.sha256 || "").slice(0, 16))}</div>
+          </div></div></td>
+        <td><span class="selo-estado ${classe}"><i></i>${escapar(rotulo)}</span></td>
+        <td class="num">${doc.pages || 0}</td>
+        <td class="num">${campos}</td>
+        <td style="color:var(--suave)">${dataCurta(doc.created_at)}</td>
+        <td><div class="acoes-tabela">
+          <button class="btn icone mini" title="Baixar" onclick="baixar(${doc.id})">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 4v12"/><path d="M7 11l5 5 5-5"/><path d="M4 20h16"/></svg>
+          </button>
+          <button class="btn icone mini" title="Reprocessar" onclick="reprocessar(${doc.id})">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v4h-4"/></svg>
+          </button>
+          <button class="btn icone mini" title="Apagar" onclick="apagar(${doc.id})">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg>
+          </button>
+        </div></td></tr>`;
     }).join("");
+    mostrar("esqueletoDocs", false);
     mostrar("vazioDocs", estado.docs.length === 0);
   } catch (e) { erro(e.message); }
+  finally { estado.carregando = false; }
 }
 
 window.baixar = async (id) => {
@@ -476,13 +967,13 @@ window.baixar = async (id) => {
 };
 
 window.reprocessar = async (id) => {
-  try { await api(`/documents/${id}/reprocess`, { method: "POST" }); await carregarDocumentos(); }
+  try { await api(`/documents/${id}/reprocess`, { method: "POST" }); toast("Reprocessamento na fila"); await carregarDocumentos(); }
   catch (e) { erro(e.message); }
 };
 
 window.apagar = async (id) => {
   if (!confirm("Apagar esse documento e o arquivo original?")) return;
-  try { await api(`/documents/${id}`, { method: "DELETE" }); await carregarDocumentos(); await carregarMetricas(); }
+  try { await api(`/documents/${id}`, { method: "DELETE" }); toast("Documento removido"); await carregarDocumentos(); await carregarMetricas(); }
   catch (e) { erro(e.message); }
 };
 
@@ -504,42 +995,56 @@ function enviarArquivo(arquivo) {
   requisicao.open("POST", "/documents");
   requisicao.setRequestHeader("Authorization", "Bearer " + estado.token);
   if (estado.org) requisicao.setRequestHeader("X-Org-Slug", estado.org.slug);
+
   mostrar("progressoBox", true);
   mostrar("erroUpload", false);
-  $("progressoTxt").textContent = "enviando " + arquivo.name;
+  $("progressoTxt").textContent = arquivo.name;
+  $("progressoBarra").style.width = "0%";
+  $("progressoPct").textContent = "0%";
+
   requisicao.upload.onprogress = (evento) => {
-    if (evento.lengthComputable) $("progresso").value = Math.round((evento.loaded / evento.total) * 100);
+    if (!evento.lengthComputable) return;
+    const pct = Math.round((evento.loaded / evento.total) * 100);
+    $("progressoBarra").style.width = pct + "%";
+    $("progressoPct").textContent = pct + "%";
   };
   requisicao.onload = async () => {
-    mostrar("progressoBox", false);
     if (requisicao.status >= 200 && requisicao.status < 300) {
-      await carregarDocumentos(); await carregarMetricas();
+      toast("Documento recebido, processando");
+      setTimeout(() => mostrar("progressoBox", false), 500);
+      await carregarDocumentos();
+      await carregarMetricas();
     } else {
+      mostrar("progressoBox", false);
       let dados = null;
       try { dados = JSON.parse(requisicao.responseText); } catch (_) {}
       $("erroUpload").textContent = mensagemDe(dados);
       mostrar("erroUpload", true);
     }
   };
-  requisicao.onerror = () => { mostrar("progressoBox", false); $("erroUpload").textContent = "falha de rede no envio"; mostrar("erroUpload", true); };
+  requisicao.onerror = () => {
+    mostrar("progressoBox", false);
+    $("erroUpload").textContent = "falha de rede no envio";
+    mostrar("erroUpload", true);
+  };
   requisicao.send(formulario);
 }
 
-$("btnAtualizar").onclick = carregarDocumentos;
+$("btnAtualizar").onclick = async () => { await carregarDocumentos(); toast("Lista atualizada"); };
 
-/* -------------------------------------------------------------- chaves */
+/* ------------------------------------------------------------- chaves */
 async function carregarChaves() {
   try {
     const chaves = await api("/orgs/keys");
-    $("tabelaChaves").innerHTML = chaves.map((chave) => `<tr>
-      <td>${escapar(chave.name)}</td>
-      <td class="mono">${escapar(chave.prefix)}...</td>
-      <td>${escapar(chave.role)}</td>
-      <td>${chave.last_used_at ? dataCurta(chave.last_used_at) : "nunca"}</td>
-      <td style="text-align:right; white-space:nowrap">
-        <button class="sec mini" onclick="rotacionar(${chave.id})">rotacionar</button>
-        <button class="perigo mini" onclick="revogar(${chave.id})">revogar</button>
-      </td></tr>`).join("");
+    $("tabelaChaves").innerHTML = chaves.map((chave, indice) => `<tr style="animation:entrar .4s ${indice * 35}ms both">
+      <td style="font-weight:500">${escapar(chave.name)}</td>
+      <td class="mono" style="color:var(--menta)">${escapar(chave.prefix)}...</td>
+      <td><span class="selo-estado">${escapar(chave.role)}</span></td>
+      <td style="color:var(--suave)">${chave.last_used_at ? dataCurta(chave.last_used_at) : "nunca"}</td>
+      <td><div class="acoes-tabela">
+        <button class="btn ghost mini" onclick="rotacionar(${chave.id})">rotacionar</button>
+        <button class="btn perigo mini" onclick="revogar(${chave.id})">revogar</button>
+      </div></td></tr>`).join("");
     mostrar("vazioChaves", chaves.length === 0);
   } catch (e) { erro(e.message); }
 }
@@ -550,8 +1055,11 @@ function abrirModalChave(chave) {
 }
 $("btnFecharModal").onclick = () => $("modalChave").close();
 $("btnCopiar").onclick = async () => {
-  try { await navigator.clipboard.writeText($("chaveNova").textContent); $("btnCopiar").textContent = "copiado"; }
-  catch (_) { $("btnCopiar").textContent = "selecione e copie"; }
+  try {
+    await navigator.clipboard.writeText($("chaveNova").textContent);
+    $("btnCopiar").textContent = "copiado";
+    toast("Chave copiada");
+  } catch (_) { $("btnCopiar").textContent = "selecione e copie"; }
 };
 
 $("btnCriarChave").onclick = async () => {
@@ -559,33 +1067,36 @@ $("btnCriarChave").onclick = async () => {
     const criada = await api("/orgs/keys", { method: "POST", corpo: { name: $("nomeChave").value.trim(), role: $("papelChave").value } });
     abrirModalChave(criada.key);
     $("nomeChave").value = "";
+    toast("Chave criada");
     await carregarChaves();
   } catch (e) { erro(e.message); }
 };
 
 window.rotacionar = async (id) => {
-  try { const nova = await api(`/orgs/keys/${id}/rotate`, { method: "POST" }); abrirModalChave(nova.key); await carregarChaves(); }
+  try { const nova = await api(`/orgs/keys/${id}/rotate`, { method: "POST" }); abrirModalChave(nova.key); toast("Chave rotacionada"); await carregarChaves(); }
   catch (e) { erro(e.message); }
 };
 window.revogar = async (id) => {
   if (!confirm("Revogar essa chave? Quem estiver usando para de funcionar agora.")) return;
-  try { await api(`/orgs/keys/${id}`, { method: "DELETE" }); await carregarChaves(); }
+  try { await api(`/orgs/keys/${id}`, { method: "DELETE" }); toast("Chave revogada"); await carregarChaves(); }
   catch (e) { erro(e.message); }
 };
 
-/* ------------------------------------------------------------ webhooks */
+/* ----------------------------------------------------------- webhooks */
 async function carregarWebhooks() {
   try {
     const itens = await api("/orgs/webhooks");
-    $("tabelaWebhooks").innerHTML = itens.map((item) => `<tr>
-      <td class="mono">${escapar(item.url)}</td>
-      <td>${escapar(item.events)}</td>
-      <td>${item.last_status ?? "-"}</td>
-      <td style="text-align:right; white-space:nowrap">
-        <button class="sec mini" onclick="pingar(${item.id})">testar</button>
-        <button class="sec mini" onclick="entregas(${item.id})">entregas</button>
-        <button class="perigo mini" onclick="removerWebhook(${item.id})">x</button>
-      </td></tr>`).join("");
+    $("tabelaWebhooks").innerHTML = itens.map((item, indice) => `<tr style="animation:entrar .4s ${indice * 35}ms both">
+      <td class="mono" style="font-size:12px">${escapar(item.url)}</td>
+      <td style="color:var(--suave)">${escapar(item.events)}</td>
+      <td><span class="selo-estado ${item.last_status && item.last_status < 300 ? "pronto" : ""}">${item.last_status ?? "-"}</span></td>
+      <td><div class="acoes-tabela">
+        <button class="btn ghost mini" onclick="pingar(${item.id})">testar</button>
+        <button class="btn ghost mini" onclick="entregas(${item.id})">entregas</button>
+        <button class="btn icone mini" title="Remover" onclick="removerWebhook(${item.id})">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg>
+        </button>
+      </div></td></tr>`).join("");
     mostrar("vazioWebhooks", itens.length === 0);
   } catch (e) { erro(e.message); }
 }
@@ -594,7 +1105,9 @@ $("btnCriarWebhook").onclick = async () => {
   try {
     const criado = await api("/orgs/webhooks", { method: "POST", corpo: { url: $("urlWebhook").value.trim(), events: $("eventoWebhook").value.trim() } });
     $("urlWebhook").value = "";
-    $("entregasWebhook").innerHTML = `<div class="aviso">Segredo do webhook (use para validar a assinatura): <span class="mono">${escapar(criado.secret)}</span></div>`;
+    $("entregasWebhook").className = "bloco-corpo";
+    $("entregasWebhook").innerHTML = `<div class="faixa alerta">Segredo para validar a assinatura: <span class="mono">${escapar(criado.secret)}</span></div>`;
+    toast("Webhook criado");
     await carregarWebhooks();
   } catch (e) { erro(e.message); }
 };
@@ -602,54 +1115,61 @@ $("btnCriarWebhook").onclick = async () => {
 window.pingar = async (id) => {
   try {
     const resultado = await api(`/orgs/webhooks/${id}/ping`, { method: "POST" });
-    if (resultado.ok) erro("Ping entregue: HTTP " + resultado.status_code);
-    else erro("Falhou: " + (resultado.erro || "sem resposta"));
+    if (resultado.ok) toast("Ping entregue: HTTP " + resultado.status_code);
+    else toast("Falhou: " + (resultado.erro || "sem resposta"), "erro");
   } catch (e) { erro(e.message); }
 };
 
 window.entregas = async (id) => {
   try {
     const itens = await api(`/orgs/webhooks/${id}/deliveries`);
-    $("entregasWebhook").innerHTML = "<h3>Entregas recentes</h3>" + (itens.length ? `<table><thead><tr><th>Evento</th><th>Status</th><th>Tentativas</th><th>Quando</th></tr></thead><tbody>` +
-      itens.map((item) => `<tr><td>${escapar(item.event)}</td><td><span class="status ${item.ok ? "done" : "error"}">${item.status_code ?? "erro"}</span></td><td>${item.attempts}</td><td>${dataCurta(item.created_at)}</td></tr>`).join("") + "</tbody></table>" : '<div class="vazio">Nenhuma entrega ainda.</div>');
+    $("entregasWebhook").className = "bloco-corpo";
+    $("entregasWebhook").innerHTML = "<h3 style='margin-bottom:12px; font-size:14px'>Entregas recentes</h3>" +
+      (itens.length ? `<table><thead><tr><th>Evento</th><th>Status</th><th>Tentativas</th><th>Quando</th></tr></thead><tbody>` +
+        itens.map((item) => `<tr><td>${escapar(item.event)}</td>
+          <td><span class="selo-estado ${item.ok ? "pronto" : "erro"}">${item.status_code ?? "erro"}</span></td>
+          <td class="num">${item.attempts}</td><td style="color:var(--suave)">${dataCurta(item.created_at)}</td></tr>`).join("") +
+        "</tbody></table>" : '<div class="vazio">Nenhuma entrega ainda.</div>');
   } catch (e) { erro(e.message); }
 };
 
 window.removerWebhook = async (id) => {
   if (!confirm("Remover esse webhook?")) return;
-  try { await api(`/orgs/webhooks/${id}`, { method: "DELETE" }); await carregarWebhooks(); }
+  try { await api(`/orgs/webhooks/${id}`, { method: "DELETE" }); toast("Webhook removido"); await carregarWebhooks(); }
   catch (e) { erro(e.message); }
 };
 
-/* -------------------------------------------------------------- equipe */
+/* ------------------------------------------------------------- equipe */
 async function carregarEquipe() {
   try {
     const [membros, convites] = await Promise.all([api("/orgs/members"), api("/orgs/invites")]);
     $("tabelaMembros").innerHTML = membros.map((membro) => `<tr>
       <td>${escapar(membro.email)}</td>
-      <td><select data-membro="${membro.user_id}" style="width:auto">${["owner", "admin", "member", "viewer"].map((papel) => `<option value="${papel}"${papel === membro.role ? " selected" : ""}>${papel}</option>`).join("")}</select></td>
-      <td>${dataCurta(membro.created_at)}</td>
-      <td style="text-align:right"><button class="perigo mini" onclick="removerMembro(${membro.user_id})">remover</button></td>
+      <td><select data-membro="${membro.user_id}" style="height:32px; width:auto; font-size:12px">
+        ${["owner", "admin", "member", "viewer"].map((papel) => `<option value="${papel}"${papel === membro.role ? " selected" : ""}>${papel}</option>`).join("")}
+      </select></td>
+      <td><div class="acoes-tabela"><button class="btn perigo mini" onclick="removerMembro(${membro.user_id})">remover</button></div></td>
     </tr>`).join("");
     document.querySelectorAll("[data-membro]").forEach((select) => {
       select.onchange = async () => {
-        try { await api(`/orgs/members/${select.dataset.membro}`, { method: "PATCH", corpo: { role: select.value } }); }
+        try { await api(`/orgs/members/${select.dataset.membro}`, { method: "PATCH", corpo: { role: select.value } }); toast("Papel atualizado"); }
         catch (e) { erro(e.message); await carregarEquipe(); }
       };
     });
     $("tabelaConvites").innerHTML = convites.filter((c) => !c.accepted_at).map((convite) => `<tr>
-      <td>${escapar(convite.email)}</td><td>${escapar(convite.role)}</td><td>${dataCurta(convite.expires_at)}</td>
-      <td style="text-align:right"><button class="perigo mini" onclick="cancelarConvite(${convite.id})">cancelar</button></td>
-    </tr>`).join("");
+      <td>${escapar(convite.email)}</td><td style="color:var(--suave)">${dataCurta(convite.expires_at)}</td>
+      <td><div class="acoes-tabela"><button class="btn perigo mini" onclick="cancelarConvite(${convite.id})">cancelar</button></div></td>
+    </tr>`).join("") || '<tr><td colspan="3" class="vazio">Nenhum convite pendente.</td></tr>';
   } catch (e) { erro(e.message); }
 }
 
 $("btnConvidar").onclick = async () => {
   try {
     const convite = await api("/orgs/invites", { method: "POST", corpo: { email: $("emailConvite").value.trim(), role: $("papelConvite").value } });
-    $("conviteGerado").innerHTML = `Convite de <b>${escapar(convite.email)}</b> criado. Token (valido 7 dias):<br><span class="mono">${escapar(convite.token)}</span>`;
+    $("conviteGerado").innerHTML = `Convite de <strong>${escapar(convite.email)}</strong> criado. Token valido por 7 dias:<br><span class="mono">${escapar(convite.token)}</span>`;
     mostrar("conviteGerado", true);
     $("emailConvite").value = "";
+    toast("Convite gerado");
     await carregarEquipe();
   } catch (e) { erro(e.message); }
 };
@@ -657,7 +1177,7 @@ $("btnConvidar").onclick = async () => {
 $("btnAceitar").onclick = async () => {
   try {
     await api("/orgs/invites/accept", { method: "POST", corpo: { token: $("tokenConvite").value.trim() } });
-    erro("Convite aceito. Escolha a organizacao no topo.");
+    toast("Convite aceito, escolha a organizacao no topo");
     estado.orgs = await api("/orgs");
     $("seletorOrg").innerHTML = estado.orgs.map((o) => `<option value="${escapar(o.slug)}">${escapar(o.name)}</option>`).join("");
   } catch (e) { erro(e.message); }
@@ -665,31 +1185,32 @@ $("btnAceitar").onclick = async () => {
 
 window.removerMembro = async (id) => {
   if (!confirm("Remover essa pessoa da organizacao?")) return;
-  try { await api(`/orgs/members/${id}`, { method: "DELETE" }); await carregarEquipe(); }
+  try { await api(`/orgs/members/${id}`, { method: "DELETE" }); toast("Membro removido"); await carregarEquipe(); }
   catch (e) { erro(e.message); }
 };
 window.cancelarConvite = async (id) => {
-  try { await api(`/orgs/invites/${id}`, { method: "DELETE" }); await carregarEquipe(); }
+  try { await api(`/orgs/invites/${id}`, { method: "DELETE" }); toast("Convite cancelado"); await carregarEquipe(); }
   catch (e) { erro(e.message); }
 };
 
-/* --------------------------------------------------------------- plano */
+/* -------------------------------------------------------------- plano */
 async function carregarPlanos() {
   try {
     const dados = await api("/billing/planos");
     const assinatura = await api("/billing/assinatura");
     $("cartoesPlanos").innerHTML = dados.planos.map((plano) => `
-      <div class="card">
-        <h3>${escapar(plano.nome)}</h3>
-        <div class="numero">R$ ${plano.preco_brl}<span style="font-size:13px; color:var(--suave)">/mes</span></div>
-        <p style="color:var(--suave)">${escapar(plano.descricao)}</p>
-        <ul style="color:var(--suave); padding-left:18px; font-size:13px">
-          <li>${plano.limites.docs_mes} documentos/mes</li>
-          <li>${plano.limites.paginas_mes} paginas/mes</li>
-          <li>${plano.limites.rpm} req/min por chave</li>
+      <div class="plano ${plano.id === "pro" ? "destaque" : ""}">
+        <div class="nome">${escapar(plano.nome)}</div>
+        <div class="preco num">R$ ${plano.preco_brl}<small>/mes</small></div>
+        <div style="color:var(--suave); font-size:13px">${escapar(plano.descricao)}</div>
+        <ul>
+          <li>${plano.limites.docs_mes.toLocaleString("pt-BR")} documentos/mês</li>
+          <li>${plano.limites.paginas_mes.toLocaleString("pt-BR")} páginas/mês</li>
+          <li>${plano.limites.rpm} requisições/min por chave</li>
           <li>${plano.limites.assentos} assentos e ${plano.limites.webhooks} webhook(s)</li>
         </ul>
-        <button ${plano.id === assinatura.plano ? "disabled" : ""} onclick="assinar('${plano.id}')">
+        <button class="btn ${plano.id === assinatura.plano ? "ghost" : ""}" style="width:100%"
+          ${plano.id === assinatura.plano ? "disabled" : ""} onclick="assinar('${plano.id}')">
           ${plano.id === assinatura.plano ? "Plano atual" : "Assinar " + plano.nome}
         </button>
       </div>`).join("");
@@ -701,25 +1222,30 @@ window.assinar = async (plano) => {
     const retorno = await api("/billing/checkout", { method: "POST", corpo: { plano } });
     $("retornoCheckout").textContent = JSON.stringify(retorno, null, 2);
     mostrar("retornoCheckout", true);
+    toast("Intenção de compra criada (modo teste)", "aviso");
   } catch (e) { erro(e.message); }
 };
 
-/* ---------------------------------------------------------------- abas */
-document.querySelectorAll(".abas button").forEach((botao) => {
+/* --------------------------------------------------------------- abas */
+document.querySelectorAll("nav.menu button").forEach((botao) => {
   botao.onclick = async () => {
     estado.aba = botao.dataset.aba;
-    document.querySelectorAll(".abas button").forEach((outro) => outro.classList.toggle("ativa", outro === botao));
+    document.querySelectorAll("nav.menu button").forEach((outro) => outro.classList.toggle("ativa", outro === botao));
     ["documentos", "chaves", "webhooks", "equipe", "plano"].forEach((aba) => mostrar("aba-" + aba, aba === estado.aba));
+    const [titulo, sub] = TITULOS[estado.aba];
+    $("tituloSecao").textContent = titulo;
+    $("subSecao").textContent = sub;
+    const secao = $("aba-" + estado.aba);
+    secao.style.animation = "none";
+    requestAnimationFrame(() => { secao.style.animation = ""; });
     await carregarTudo();
   };
 });
 
 /* --------------------------------------------------------------- boot */
-if (estado.token) {
-  entrar();
-} else {
-  mostrar("telaLogin", true);
-}
+$("anelDocs").style.strokeDasharray = CIRCUNFERENCIA;
+$("anelDocs").style.strokeDashoffset = CIRCUNFERENCIA;
+if (estado.token) { entrar(); } else { mostrar("telaLogin", true); }
 </script>
 </body>
 </html>
