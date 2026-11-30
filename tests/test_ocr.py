@@ -6,6 +6,7 @@ ponta-a-ponta com OCR real fica atras de OCR_TESTE_REAL=1.
 """
 from __future__ import annotations
 
+import importlib.util
 import io
 import os
 
@@ -13,6 +14,13 @@ import pytest
 
 from app import extraction, ocr
 from app.config import settings
+
+
+TEM_PIL = importlib.util.find_spec("PIL") is not None
+TEM_PYMUPDF = importlib.util.find_spec("pymupdf") is not None
+
+precisa_pil = pytest.mark.skipif(not TEM_PIL, reason="pillow nao instalado")
+precisa_pdf = pytest.mark.skipif(not TEM_PYMUPDF, reason="pymupdf nao instalado")
 
 
 def texto_ruim(n: int = 60) -> str:
@@ -65,6 +73,7 @@ def _png_branco(largura=200, altura=100):
     return buf.getvalue()
 
 
+@precisa_pil
 def test_ocr_pagina_nao_gira_quando_texto_e_bom(monkeypatch):
     chamadas = []
 
@@ -80,6 +89,7 @@ def test_ocr_pagina_nao_gira_quando_texto_e_bom(monkeypatch):
     assert len(chamadas) == 1
 
 
+@precisa_pil
 def test_ocr_pagina_detecta_pagina_invertida(monkeypatch):
     def falso(png):
         # a "pagina" so' tem texto legivel quando passada girada de 180
@@ -102,6 +112,7 @@ def test_ocr_pagina_detecta_pagina_invertida(monkeypatch):
     assert resultado["score"] > ocr.LIMIAR_ROTACAO
 
 
+@precisa_pil
 def test_ocr_pagina_sem_rotacao_auto_faz_uma_leitura(monkeypatch):
     chamadas = []
     monkeypatch.setattr(ocr, "_ocr_bytes", lambda png: chamadas.append(1) or texto_ruim())
@@ -113,6 +124,7 @@ def test_ocr_pagina_sem_rotacao_auto_faz_uma_leitura(monkeypatch):
     assert len(chamadas) == 1
 
 
+@precisa_pil
 def test_girar_png_90_troca_dimensoes():
     from PIL import Image
 
@@ -121,6 +133,7 @@ def test_girar_png_90_troca_dimensoes():
     assert (largura, altura) == (100, 200)
 
 
+@precisa_pil
 def test_girar_png_zero_devolve_original():
     png = _png_branco()
     assert ocr.girar_png(png, 0) is png
@@ -160,6 +173,7 @@ def _pdf_escaneado(linhas=None) -> bytes:
     return dados
 
 
+@precisa_pdf
 def test_pdf_com_camada_nao_chama_ocr(monkeypatch):
     def explode(*args, **kwargs):
         raise AssertionError("OCR nao deveria ser chamado")
@@ -173,6 +187,7 @@ def test_pdf_com_camada_nao_chama_ocr(monkeypatch):
     assert meta["ocr"] is False
 
 
+@precisa_pdf
 def test_pdf_escaneado_usa_ocr(monkeypatch):
     def falso(dados, dpi=200, max_paginas=None, rotacao_auto=True):
         return texto_bom(), 1, {
@@ -193,6 +208,7 @@ def test_pdf_escaneado_usa_ocr(monkeypatch):
     assert meta["rotacoes"] == [180]
 
 
+@precisa_pdf
 def test_sem_motor_de_ocr_nao_quebra(monkeypatch):
     def indisponivel(*args, **kwargs):
         raise ocr.OcrIndisponivel("nenhum motor instalado")
@@ -205,6 +221,7 @@ def test_sem_motor_de_ocr_nao_quebra(monkeypatch):
     assert "nenhum motor" in meta["ocr_erro"]
 
 
+@precisa_pdf
 def test_ocr_que_falha_nao_derruba_extracao(monkeypatch):
     def explode(*args, **kwargs):
         raise RuntimeError("bug no motor")
@@ -216,6 +233,7 @@ def test_ocr_que_falha_nao_derruba_extracao(monkeypatch):
     assert "falha no OCR" in meta["ocr_erro"]
 
 
+@precisa_pdf
 def test_ocr_desligado_por_configuracao(monkeypatch):
     class ConfigDesligada:
         ocr_ativo = False
@@ -234,6 +252,8 @@ def test_ocr_desligado_por_configuracao(monkeypatch):
 # ---------------------------------------------------------------- OCR real
 
 
+@precisa_pil
+@precisa_pdf
 @pytest.mark.skipif(
     os.getenv("OCR_TESTE_REAL") != "1" or ocr.motor_disponivel() is None,
     reason="OCR real desligado (use OCR_TESTE_REAL=1 com rapidocr instalado)",
@@ -269,3 +289,32 @@ def test_ocr_real_le_cpf_de_pdf_escaneado():
     assert meta["ocr"] is True
     assert "435" in texto
     assert "2024" in texto
+
+
+# ------------------------------------------------------- motor ausente
+
+
+def test_motor_ausente_retorna_none(monkeypatch):
+    """Ambiente sem RapidOCR e sem Tesseract: nao deve explodir no import."""
+    import builtins
+
+    real_import = builtins.__import__
+
+    def sem_motores(nome, *args, **kwargs):
+        if nome in ("rapidocr_onnxruntime", "pytesseract"):
+            raise ImportError("nao instalado")
+        return real_import(nome, *args, **kwargs)
+
+    monkeypatch.setattr(ocr, "_motor", None)
+    monkeypatch.setattr(ocr, "_motor_nome", None)
+    monkeypatch.setattr(builtins, "__import__", sem_motores)
+
+    assert ocr.motor_disponivel() is None
+    with pytest.raises(ocr.OcrIndisponivel):
+        ocr._ocr_bytes(b"nao importa")
+
+
+@precisa_pdf
+def test_pdf_invalido_no_render_levanta_value_error():
+    with pytest.raises(ValueError):
+        ocr.renderizar_paginas(b"isto nao e um pdf")
