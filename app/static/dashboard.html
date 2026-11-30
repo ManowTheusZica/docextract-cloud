@@ -278,7 +278,7 @@
     border:1px solid var(--line-forte); background:rgba(255,255,255,.03)
   }
   .arquivo .nome{font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:34ch}
-  .arquivo .hash{font-family:var(--mono); font-size:10.5px; color:#7b8492}
+  .arquivo .hash{font-family:var(--mono); font-size:11px; color:#7b8492; margin-top:3px; letter-spacing:.01em}
   .selo-estado{display:inline-flex; align-items:center; gap:6px; font-size:11.5px; padding:4px 9px;
     border-radius:999px; border:1px solid var(--line); color:var(--suave); white-space:nowrap}
   .selo-estado i{width:6px; height:6px; border-radius:50%; background:currentColor}
@@ -529,7 +529,7 @@
       <div class="bloco">
         <div class="bloco-topo">
           <h3>Enviar documento</h3>
-          <span class="dica">PDF, TXT, CSV ou MD — até 10 MB</span>
+          <span class="dica">PDF, TXT, CSV, MD, XLSX ou XLS — até 10 MB</span>
         </div>
         <div class="bloco-corpo">
           <div id="drop" class="solta">
@@ -538,7 +538,7 @@
             </div>
             <strong>Arraste e solte aqui</strong>
             <span>ou clique para escolher um arquivo</span>
-            <input id="arquivo" type="file" class="oculto" accept=".pdf,.txt,.csv,.md">
+            <input id="arquivo" type="file" class="oculto" accept=".pdf,.txt,.csv,.md,.xlsx,.xlsm,.xls">
           </div>
           <div id="progressoBox" class="enviando oculto">
             <div class="linha-prog"><i id="progressoBarra"></i></div>
@@ -560,7 +560,7 @@
           </table>
         </div>
         <div id="esqueletoDocs" class="esqueleto"><div></div><div></div><div style="width:70%"></div></div>
-        <div id="vazioDocs" class="vazio oculto"><strong>Nada por aqui ainda</strong>Solte um PDF acima para ver a extração acontecer.</div>
+        <div id="vazioDocs" class="vazio oculto"><strong>Nada por aqui ainda</strong>Solte um PDF ou uma planilha acima para ver a extração acontecer.</div>
       </div>
     </section>
 

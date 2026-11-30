@@ -6,6 +6,12 @@ import re
 CPF_RE = re.compile(r"\b(\d{3}\.?\d{3}\.?\d{3}-?\d{2})\b")
 SEI_RE = re.compile(r"\b(140\.\d{8}/\d{4}-\d{2})\b")
 PA_RE = re.compile(r"\b(\d{1,6}/\d{4})\b")
+# "PA: 12/2026", "Processo Administrativo 12/2026": o rotulo vale mais que o
+# numero solto, que em planilha costuma ser pedaco de SEI ou de data.
+PA_ROTULO_RE = re.compile(
+    r"\b(?:PA|PROCESSO(?:\s+ADMINISTRATIVO)?|PROC\.?)\s*[:.]?\s*(\d{1,6}/\d{4})",
+    re.IGNORECASE,
+)
 CEP_RE = re.compile(r"\b(\d{5}-?\d{3})\b")
 CNH_RE = re.compile(r"(?:CNH|REGISTRO|REG\.?)\s*[:.]?\s*(\d{9,11})", re.IGNORECASE)
 NOME_RE = re.compile(
@@ -66,10 +72,16 @@ def extrair_campos(texto: str) -> list[dict]:
     for sei in SEI_RE.findall(texto):
         add("sei", sei, 1.0)
 
-    for pa in PA_RE.findall(texto):
+    rotulados = set(PA_ROTULO_RE.findall(texto))
+    for pa in rotulados:
         ano = int(pa.split("/")[1])
         if 1990 <= ano <= 2100:
-            add("pa", pa, 0.9)
+            add("pa", pa, 1.0)
+
+    for pa in PA_RE.findall(limpo):
+        ano = int(pa.split("/")[1])
+        if 1990 <= ano <= 2100 and pa not in rotulados:
+            add("pa", pa, 0.7)
 
     for cep in CEP_RE.findall(limpo):
         add("cep", re.sub(r"\D", "", cep), 0.9)

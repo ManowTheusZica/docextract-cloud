@@ -223,6 +223,26 @@ errado (403), plano invalido (400) e org inexistente (404).
 
 ---
 
+## 13. Planilha passa pelo mesmo extrator do PDF
+
+**Problema.** Todo orgao publico manda planilha, e o produto so' aceitava PDF/TXT. Jogar
+o `.xlsx` num extrator de PDF nao funciona: o binario comprimido vira lixo.
+
+**Decisao.** `openpyxl` (xlsx/xlsm) e `xlrd` (xls) leem as celulas, e cada linha e'
+serializada como `CPF: 529.982.247-25 | SEI: 140.12345678/2026-00`. A primeira linha,
+quando parece cabecalho (2+ rotulos de texto), vira o nome das colunas. `paginas` = numero
+de abas. O texto resultante entra no MESMO `extrair_campos()` do PDF - zero regex novo.
+
+**Trade-off.** Planilha grande vira texto grande; o teto hoje e' o `MAX_UPLOAD_MB` (10 MB)
+e a leitura e' streaming por aba (`read_only=True`). Se virar uso real, entra paginacao
+por linhas e `pages` passa a contar blocos de 1.000.
+
+**Numero.** `tests/test_excel.py` sobe um XLSX real de 3 linhas e devolve 12 campos:
+3 CPF, 3 SEI, 3 PA e 3 CEP. O rotulo tambem corrigiu um bug antigo: `PA_RE` capturava
+`5678/2026` de dentro do SEI; agora `PA:` tem prioridade e o SEI e' mascarado antes.
+
+---
+
 ## O que NAO foi feito (e o motivo)
 
 - **E-mail de convite**: o token volta na resposta e aparece no painel. Enviar e-mail

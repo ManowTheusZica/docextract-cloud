@@ -1,9 +1,9 @@
 # DocExtract Cloud
 
-![CI](https://github.com/ManowTheusZica/docextract-cloud/actions/workflows/ci.yml/badge.svg) ![Python](https://img.shields.io/badge/python-3.12+-3776AB?logo=python&logoColor=white) ![Testes](https://img.shields.io/badge/testes-72-brightgreen)
+![CI](https://github.com/ManowTheusZica/docextract-cloud/actions/workflows/ci.yml/badge.svg) ![Python](https://img.shields.io/badge/python-3.12+-3776AB?logo=python&logoColor=white) ![Testes](https://img.shields.io/badge/testes-78-brightgreen)
 
 SaaS de extracao de campos de documentos brasileiros (CPF, CNPJ, SEI, PA, CEP, placa,
-datas). Recebe PDF/TXT, devolve JSON com confianca por campo e entrega o resultado por
+datas). Recebe PDF, TXT ou planilha Excel, devolve JSON com confianca por campo e entrega o resultado por
 **webhook assinado** para o sistema do cliente.
 
 Nao e' um CRUD com upload: e' multi-tenant de verdade, com papeis, chaves de API com
@@ -33,6 +33,8 @@ cobranca por plano.
 **Infra**
 - Fila em tres modos: `inline`, `thread` e **`redis`** (worker sem estado, escala horizontal)
 - `/metrics` Prometheus feito a mao (latencia por rota, uploads, extracao, fila)
+- Planilhas `.xlsx`, `.xlsm` e `.xls`: cada linha vira texto com rotulo de coluna
+  (`CPF: 529.982.247-25`), entao o mesmo extrator de PDF acha CPF, SEI, PA, CEP e placa
 - OCR de PDF escaneado com deteccao de pagina girada (0/90/180/270), motor plugavel
 - `docker-compose` com API + 2 workers + Postgres + Redis + MinIO + Prometheus
 - Migracao idempotente: `create_all` + `ALTER TABLE` para banco antigo, com backfill
@@ -42,7 +44,7 @@ cobranca por plano.
 
 | O que | Resultado | Onde |
 |---|---|---|
-| Testes | **72 passando** (+1 skip), 8,4 s | `pytest` |
+| Testes | **78 passando** (+1 skip), 8,4 s | `pytest` |
 | p95 do upload | **923 ms -> 474 ms** ao tirar a extracao da request | [docs/BENCHMARK.md](docs/BENCHMARK.md) |
 | OCR em pagina girada | **100%** de leitura utilizavel em 16 paginas (4 rotacoes) | [docs/OCR.md](docs/OCR.md) |
 | Custo do OCR | 4,2 s/pagina em CPU vs 4,2 ms na camada de texto | [docs/OCR.md](docs/OCR.md) |
@@ -57,7 +59,7 @@ pip install -r requirements.txt
 uvicorn app.main:app --port 8000
 ```
 
-Abra `http://localhost:8000/dashboard`, crie a conta e arraste um PDF.
+Abra `http://localhost:8000/dashboard`, crie a conta e arraste um PDF ou um XLSX.
 Modo simples usa SQLite + fila inline + arquivo em disco: sem Docker, sem Redis.
 
 Com a stack completa:
@@ -114,7 +116,7 @@ curl -s localhost:8000/documents/1 -H "X-API-Key: $KEY"
   "pages": 1,
   "fields": [
     {"key": "cpf", "value": "12345678909", "confidence": 1.0},
-    {"key": "pa", "value": "5678/2026", "confidence": 0.9},
+    {"key": "pa", "value": "123/2026", "confidence": 1.0},
     {"key": "cep", "value": "01001000", "confidence": 0.9}
   ]
 }
@@ -237,7 +239,7 @@ app/
   routers/         auth, documents, jobs, orgs, keys, webhooks, billing
 bench/             load.py (carga), k6_upload.js, bench_ocr.py
 docs/              BENCHMARK.md, OCR.md, DECISOES.md
-tests/             72 testes (API, OCR, limites, metricas, SaaS, migracao)
+tests/             78 testes (API, OCR, limites, metricas, SaaS, migracao)
 ```
 
 ## Proximos passos

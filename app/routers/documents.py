@@ -15,12 +15,15 @@ from ..tenancy import Contexto, contexto, exigir_escrita
 
 router = APIRouter(prefix="/documents", tags=["documents"])
 
-TIPOS_ACEITOS = (".pdf", ".txt", ".csv", ".md")
+TIPOS_ACEITOS = (".pdf", ".txt", ".csv", ".md", ".xlsx", ".xlsm", ".xls")
 MEDIA_TYPES = {
     ".pdf": "application/pdf",
     ".txt": "text/plain; charset=utf-8",
     ".csv": "text/csv; charset=utf-8",
     ".md": "text/markdown; charset=utf-8",
+    ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    ".xlsm": "application/vnd.ms-excel.sheet.macroenabled.12",
+    ".xls": "application/vnd.ms-excel",
 }
 
 
@@ -55,7 +58,7 @@ def enviar(
     if not nome.lower().endswith(TIPOS_ACEITOS):
         raise HTTPException(
             status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
-            "Formato nao suportado. Envie PDF ou TXT.",
+            "Formato nao suportado. Envie PDF, TXT, CSV, MD, XLSX ou XLS.",
         )
 
     conteudo = arquivo.file.read()
