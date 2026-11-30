@@ -21,6 +21,12 @@ def registrar(dados: UserCreate, db: Session = Depends(get_db)):
     db.add(usuario)
     db.commit()
     db.refresh(usuario)
+
+    # todo usuario nasce com um workspace proprio: o painel nunca abre vazio
+    from ..tenancy import criar_organizacao
+
+    criar_organizacao(db, "Workspace de %s" % dados.email.split("@")[0], usuario)
+    db.commit()
     return usuario
 
 

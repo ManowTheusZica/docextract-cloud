@@ -1,0 +1,725 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DocExtract Cloud - painel</title>
+<style>
+  :root{
+    --fundo:#0b1020; --fundo2:#111931; --card:#151f3a; --borda:#233153;
+    --texto:#e8eeff; --suave:#93a4c8; --acento:#38e0a5; --acento2:#5aa2ff;
+    --erro:#ff6b81; --aviso:#ffcb6b; --raio:14px;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:radial-gradient(1200px 600px at 15% -10%,#17305c 0%,transparent 55%),
+    radial-gradient(900px 500px at 90% 0%,#123b34 0%,transparent 50%), var(--fundo);
+    color:var(--texto); font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial;
+    min-height:100vh;
+  }
+  a{color:var(--acento2)}
+  h1,h2,h3{margin:0; line-height:1.2}
+  .oculto{display:none !important}
+  button{font:inherit; cursor:pointer; border:0; border-radius:10px; padding:10px 14px;
+    background:var(--acento); color:#062015; font-weight:700}
+  button.sec{background:transparent; color:var(--texto); border:1px solid var(--borda)}
+  button.mini{padding:6px 10px; font-size:12px}
+  button.perigo{background:#3a1b25; color:#ffb3c0; border:1px solid #5c2634}
+  button:disabled{opacity:.5; cursor:not-allowed}
+  input,select{font:inherit; background:#0d1529; color:var(--texto); border:1px solid var(--borda);
+    border-radius:10px; padding:10px 12px; width:100%}
+  label{font-size:12px; color:var(--suave); display:block; margin-bottom:4px; letter-spacing:.02em}
+  .topo{display:flex; gap:14px; align-items:center; justify-content:space-between;
+    padding:16px 22px; border-bottom:1px solid var(--borda); background:rgba(10,16,32,.75);
+    backdrop-filter:blur(8px); position:sticky; top:0; z-index:10}
+  .marca{display:flex; align-items:center; gap:10px; font-weight:800; letter-spacing:-.01em}
+  .logo{width:30px;height:30px;border-radius:9px;
+    background:linear-gradient(135deg,var(--acento),var(--acento2)); position:relative}
+  .logo::after{content:""; position:absolute; inset:8px; border-radius:4px; background:#0b1020}
+  .topo .dir{display:flex; gap:10px; align-items:center; flex-wrap:wrap}
+  .pill{font-size:11px; padding:4px 9px; border-radius:999px; border:1px solid var(--borda);
+    color:var(--suave); white-space:nowrap}
+  .pill.ok{color:#0d2a20; background:var(--acento); border-color:transparent; font-weight:700}
+  .pill.pro{color:#0b1020; background:var(--acento2); border-color:transparent; font-weight:700}
+  main{max-width:1180px; margin:0 auto; padding:24px 20px 60px}
+  .grade{display:grid; gap:14px}
+  .m4{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+  .m2{grid-template-columns:repeat(auto-fit,minmax(330px,1fr))}
+  .card{background:linear-gradient(180deg,var(--card),#121b33); border:1px solid var(--borda);
+    border-radius:var(--raio); padding:18px}
+  .card h3{font-size:14px; color:var(--suave); font-weight:600; margin-bottom:10px}
+  .numero{font-size:28px; font-weight:800; letter-spacing:-.02em}
+  .barra{height:8px; border-radius:999px; background:#0a1223; overflow:hidden; margin-top:12px}
+  .barra > i{display:block; height:100%; background:linear-gradient(90deg,var(--acento),var(--acento2))}
+  .barra.alerta > i{background:linear-gradient(90deg,var(--aviso),var(--erro))}
+  .abas{display:flex; gap:6px; flex-wrap:wrap; margin:22px 0 16px}
+  .abas button{background:transparent; color:var(--suave); border:1px solid transparent; font-weight:600}
+  .abas button.ativa{color:var(--texto); background:#172340; border-color:var(--borda)}
+  table{width:100%; border-collapse:collapse; font-size:14px}
+  th,td{text-align:left; padding:10px 8px; border-bottom:1px solid #1d2947; vertical-align:middle}
+  th{font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--suave)}
+  tbody tr:hover{background:#131f3a}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12px}
+  .status{font-size:11px; padding:3px 8px; border-radius:999px; background:#1b2744; color:var(--suave)}
+  .status.done,.status.ready{background:#103a2c; color:#6ff0c0}
+  .status.error{background:#3a1620; color:#ff9fb1}
+  .status.queued{background:#33290f; color:#ffd479}
+  .status.running{background:#122f4d; color:#8cc6ff}
+  .vazio{color:var(--suave); padding:22px; text-align:center; border:1px dashed var(--borda);
+    border-radius:var(--raio)}
+  .drop{border:2px dashed #2b3c63; border-radius:var(--raio); padding:26px; text-align:center;
+    color:var(--suave); transition:.15s}
+  .drop.ativo{border-color:var(--acento); background:#0f2a24; color:var(--texto)}
+  .drop strong{color:var(--texto)}
+  .linha{display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap}
+  .linha > div{flex:1 1 180px}
+  .aviso{font-size:13px; color:var(--aviso); background:#2a2410; border:1px solid #4a3d16;
+    border-radius:10px; padding:10px 12px; margin-top:10px}
+  .erro{font-size:13px; color:#ffb3c0; background:#2a131a; border:1px solid #56232f;
+    border-radius:10px; padding:10px 12px; margin-top:10px; white-space:pre-wrap}
+  .login{max-width:420px; margin:9vh auto; padding:26px}
+  .login h1{font-size:24px; margin-bottom:6px}
+  .login p{color:var(--suave); margin:0 0 18px}
+  .login .card{display:grid; gap:12px}
+  .troca{display:flex; gap:6px; margin-bottom:6px}
+  .troca button{flex:1; background:#0d1529; color:var(--suave); border:1px solid var(--borda); font-weight:600}
+  .troca button.ativa{background:#1b2a4d; color:var(--texto)}
+  .rodape{color:#63739a; font-size:12px; text-align:center; padding:26px 0 0}
+  dialog{background:var(--card); color:var(--texto); border:1px solid var(--borda); border-radius:var(--raio);
+    padding:0; max-width:520px; width:calc(100% - 32px)}
+  dialog .conteudo{padding:20px}
+  dialog::backdrop{background:rgba(4,8,16,.7)}
+  .copiar{display:flex; gap:8px; align-items:center; background:#0a1223; border:1px solid var(--borda);
+    border-radius:10px; padding:10px; margin:10px 0}
+  .copiar code{overflow:auto; white-space:nowrap; flex:1}
+  progress{width:100%; height:8px}
+</style>
+</head>
+<body>
+
+<section id="telaLogin" class="login">
+  <div class="marca" style="justify-content:center; margin-bottom:18px">
+    <span class="logo"></span><span>DocExtract Cloud</span>
+  </div>
+  <div class="card">
+    <div class="troca">
+      <button id="abaEntrar" class="ativa">Entrar</button>
+      <button id="abaCriar">Criar conta</button>
+    </div>
+    <h1 id="tituloAuth">Bem-vindo de volta</h1>
+    <p id="subAuth">Extraia CPF, CNPJ, SEI e placa de PDFs em segundos.</p>
+    <div><label for="email">E-mail</label><input id="email" type="email" autocomplete="username" placeholder="voce@empresa.com"></div>
+    <div><label for="senha">Senha</label><input id="senha" type="password" autocomplete="current-password" placeholder="minimo 8 caracteres"></div>
+    <button id="btnAuth">Entrar</button>
+    <div id="erroLogin" class="erro oculto"></div>
+  </div>
+  <div class="rodape">FastAPI + fila + OCR + webhooks assinados</div>
+</section>
+
+<section id="telaApp" class="oculto">
+  <header class="topo">
+    <div class="marca"><span class="logo"></span><span>DocExtract</span></div>
+    <div class="dir">
+      <select id="seletorOrg" style="width:auto; min-width:170px" title="Organizacao"></select>
+      <span id="seloPapel" class="pill"></span>
+      <span id="seloPlano" class="pill"></span>
+      <span id="emailLogado" class="pill"></span>
+      <button class="sec mini" id="btnSair">Sair</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="faixaErro" class="erro oculto"></div>
+
+    <div class="grade m4">
+      <div class="card">
+        <h3>Documentos no mes</h3>
+        <div class="numero" id="mDocs">-</div>
+        <div class="barra" id="bDocs"><i style="width:0%"></i></div>
+      </div>
+      <div class="card">
+        <h3>Paginas processadas</h3>
+        <div class="numero" id="mPaginas">-</div>
+        <div class="barra" id="bPaginas"><i style="width:0%"></i></div>
+      </div>
+      <div class="card">
+        <h3>Armazenamento</h3>
+        <div class="numero" id="mStorage">-</div>
+        <div class="barra" id="bStorage"><i style="width:0%"></i></div>
+      </div>
+      <div class="card">
+        <h3>Fila agora</h3>
+        <div class="numero" id="mFila">-</div>
+        <div style="color:var(--suave); font-size:12px" id="mFilaDetalhe">aguardando / rodando / erro</div>
+      </div>
+    </div>
+
+    <div class="abas">
+      <button data-aba="documentos" class="ativa">Documentos</button>
+      <button data-aba="chaves">Chaves de API</button>
+      <button data-aba="webhooks">Webhooks</button>
+      <button data-aba="equipe">Equipe</button>
+      <button data-aba="plano">Plano</button>
+    </div>
+
+    <section id="aba-documentos">
+      <div class="card" style="margin-bottom:14px">
+        <div id="drop" class="drop">
+          <strong>Arraste um PDF aqui</strong> ou <span style="color:var(--acento2)">clique para escolher</span><br>
+          <span style="font-size:12px">PDF, TXT, CSV ou MD - ate 10 MB</span>
+          <input id="arquivo" type="file" class="oculto" accept=".pdf,.txt,.csv,.md">
+        </div>
+        <div id="progressoBox" class="oculto" style="margin-top:12px">
+          <progress id="progresso" value="0" max="100"></progress>
+          <div style="font-size:12px; color:var(--suave)" id="progressoTxt">enviando...</div>
+        </div>
+        <div id="erroUpload" class="erro oculto"></div>
+      </div>
+
+      <div class="card">
+        <div class="linha" style="justify-content:space-between; margin-bottom:10px">
+          <h3 style="margin:0">Ultimos documentos</h3>
+          <button class="sec mini" id="btnAtualizar">Atualizar</button>
+        </div>
+        <div style="overflow:auto">
+          <table>
+            <thead><tr><th>Arquivo</th><th>Status</th><th>Paginas</th><th>Campos</th><th>Enviado</th><th></th></tr></thead>
+            <tbody id="tabelaDocs"></tbody>
+          </table>
+        </div>
+        <div id="vazioDocs" class="vazio oculto">Nenhum documento ainda. Solta um PDF ai.</div>
+      </div>
+    </section>
+
+    <section id="aba-chaves" class="oculto">
+      <div class="card" style="margin-bottom:14px">
+        <h3>Nova chave</h3>
+        <div class="linha">
+          <div><label for="nomeChave">Nome</label><input id="nomeChave" placeholder="integracao n8n"></div>
+          <div><label for="papelChave">Permissao</label>
+            <select id="papelChave"><option value="member">member - le e envia</option><option value="viewer">viewer - so le</option></select>
+          </div>
+          <div style="flex:0 0 auto"><button id="btnCriarChave">Criar chave</button></div>
+        </div>
+        <div class="aviso oculto" id="avisoChave"></div>
+      </div>
+      <div class="card">
+        <table>
+          <thead><tr><th>Nome</th><th>Prefixo</th><th>Papel</th><th>Ultimo uso</th><th></th></tr></thead>
+          <tbody id="tabelaChaves"></tbody>
+        </table>
+        <div id="vazioChaves" class="vazio oculto">Nenhuma chave ativa.</div>
+      </div>
+    </section>
+
+    <section id="aba-webhooks" class="oculto">
+      <div class="card" style="margin-bottom:14px">
+        <h3>Novo webhook</h3>
+        <div class="linha">
+          <div style="flex:2 1 320px"><label for="urlWebhook">URL (http/https)</label><input id="urlWebhook" placeholder="https://seu-sistema.com/hooks/docextract"></div>
+          <div><label for="eventoWebhook">Eventos</label><input id="eventoWebhook" value="document.processed"></div>
+          <div style="flex:0 0 auto"><button id="btnCriarWebhook">Criar</button></div>
+        </div>
+        <div class="aviso">Cada entrega vem com <span class="mono">X-Docextract-Signature: sha256=HMAC(corpo, segredo)</span>. Retry automatico em 5xx e timeout; 4xx nao repete.</div>
+      </div>
+      <div class="card">
+        <table>
+          <thead><tr><th>URL</th><th>Eventos</th><th>Ultimo status</th><th></th></tr></thead>
+          <tbody id="tabelaWebhooks"></tbody>
+        </table>
+        <div id="vazioWebhooks" class="vazio oculto">Nenhum webhook configurado.</div>
+        <div id="entregasWebhook" style="margin-top:16px"></div>
+      </div>
+    </section>
+
+    <section id="aba-equipe" class="oculto">
+      <div class="card" style="margin-bottom:14px">
+        <h3>Convidar pessoa</h3>
+        <div class="linha">
+          <div style="flex:2 1 260px"><label for="emailConvite">E-mail</label><input id="emailConvite" type="email" placeholder="colega@empresa.com"></div>
+          <div><label for="papelConvite">Papel</label>
+            <select id="papelConvite"><option value="member">member</option><option value="viewer">viewer</option><option value="admin">admin</option></select>
+          </div>
+          <div style="flex:0 0 auto"><button id="btnConvidar">Gerar convite</button></div>
+        </div>
+        <div id="conviteGerado" class="aviso oculto"></div>
+      </div>
+      <div class="card" style="margin-bottom:14px">
+        <h3>Membros</h3>
+        <table>
+          <thead><tr><th>E-mail</th><th>Papel</th><th>Desde</th><th></th></tr></thead>
+          <tbody id="tabelaMembros"></tbody>
+        </table>
+      </div>
+      <div class="card">
+        <h3>Convites pendentes</h3>
+        <table>
+          <thead><tr><th>E-mail</th><th>Papel</th><th>Expira</th><th></th></tr></thead>
+          <tbody id="tabelaConvites"></tbody>
+        </table>
+        <div style="margin-top:14px">
+          <label for="tokenConvite">Aceitar um convite (cole o token)</label>
+          <div class="linha"><div><input id="tokenConvite" placeholder="token do convite"></div>
+          <div style="flex:0 0 auto"><button class="sec" id="btnAceitar">Aceitar</button></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="aba-plano" class="oculto">
+      <div class="grade m2" id="cartoesPlanos"></div>
+      <div class="card" style="margin-top:14px">
+        <h3>Cobranca</h3>
+        <p style="color:var(--suave); margin:0">
+          Modo teste: o upgrade so' acontece quando um evento assinado chega em
+          <span class="mono">POST /billing/webhook</span>. Em producao, o botao abre a sessao do Stripe.
+        </p>
+        <div id="retornoCheckout" class="aviso oculto"></div>
+      </div>
+    </section>
+
+    <div class="rodape">DocExtract Cloud v3 - multi-tenant, cotas, webhooks e auditoria de uso</div>
+  </main>
+</section>
+
+<dialog id="modalChave">
+  <div class="conteudo">
+    <h2 style="font-size:19px">Copie a chave agora</h2>
+    <p style="color:var(--suave)">Ela nao aparece de novo: guardamos apenas o hash.</p>
+    <div class="copiar"><code id="chaveNova"></code><button class="mini" id="btnCopiar">Copiar</button></div>
+    <button class="sec" id="btnFecharModal" style="width:100%">Ja copiei</button>
+  </div>
+</dialog>
+
+<script>
+const estado = { token: localStorage.getItem("dx_token") || "", email: "", orgs: [], org: null, docs: [], timer: null, aba: "documentos" };
+
+const $ = (id) => document.getElementById(id);
+const mostrar = (id, sim = true) => $(id).classList.toggle("oculto", !sim);
+const escapar = (texto) => String(texto ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const dataCurta = (iso) => iso ? new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "-";
+
+function erro(mensagem) {
+  const alvo = $("faixaErro");
+  alvo.textContent = typeof mensagem === "string" ? mensagem : JSON.stringify(mensagem, null, 2);
+  mostrar("faixaErro", true);
+  clearTimeout(erro.t);
+  erro.t = setTimeout(() => mostrar("faixaErro", false), 9000);
+}
+
+function mensagemDe(dados) {
+  if (!dados) return "erro desconhecido";
+  if (typeof dados.detail === "string") return dados.detail;
+  if (dados.detail) return dados.detail.message + (dados.detail.limite ? " (limite " + dados.detail.limite + ")" : "");
+  return JSON.stringify(dados);
+}
+
+async function api(caminho, opcoes = {}) {
+  const cabecalhos = Object.assign({}, opcoes.headers || {});
+  if (estado.token) cabecalhos.Authorization = "Bearer " + estado.token;
+  if (estado.org) cabecalhos["X-Org-Slug"] = estado.org.slug;
+  if (opcoes.corpo !== undefined) {
+    cabecalhos["Content-Type"] = "application/json";
+    opcoes.body = JSON.stringify(opcoes.corpo);
+  }
+  const resposta = await fetch(caminho, Object.assign({}, opcoes, { headers: cabecalhos }));
+  const tipo = resposta.headers.get("content-type") || "";
+  const dados = tipo.includes("json") ? await resposta.json().catch(() => null) : null;
+  if (!resposta.ok) {
+    if (resposta.status === 401 && !caminho.includes("/auth/")) sair();
+    throw new Error(mensagemDe(dados));
+  }
+  return dados;
+}
+
+/* ------------------------------------------------------------- login */
+let modoAuth = "entrar";
+$("abaEntrar").onclick = () => trocarModo("entrar");
+$("abaCriar").onclick = () => trocarModo("criar");
+
+function trocarModo(modo) {
+  modoAuth = modo;
+  $("abaEntrar").classList.toggle("ativa", modo === "entrar");
+  $("abaCriar").classList.toggle("ativa", modo === "criar");
+  $("tituloAuth").textContent = modo === "entrar" ? "Bem-vindo de volta" : "Crie seu workspace";
+  $("subAuth").textContent = modo === "entrar" ? "Extraia CPF, CNPJ, SEI e placa de PDFs em segundos." : "Sua conta ja nasce com uma organizacao pronta.";
+  $("btnAuth").textContent = modo === "entrar" ? "Entrar" : "Criar conta";
+}
+
+$("btnAuth").onclick = async () => {
+  const email = $("email").value.trim();
+  const senha = $("senha").value;
+  try {
+    if (modoAuth === "criar") {
+      await api("/auth/register", { method: "POST", corpo: { email, password: senha } });
+    }
+    const dados = await api("/auth/login", { method: "POST", corpo: { email, password: senha } });
+    estado.token = dados.access_token;
+    estado.email = email;
+    localStorage.setItem("dx_token", estado.token);
+    localStorage.setItem("dx_email", email);
+    await entrar();
+  } catch (e) {
+    $("erroLogin").textContent = e.message;
+    mostrar("erroLogin", true);
+  }
+};
+
+function sair() {
+  localStorage.removeItem("dx_token");
+  estado.token = "";
+  estado.org = null;
+  clearInterval(estado.timer);
+  $("telaApp").classList.add("oculto");
+  $("telaLogin").classList.remove("oculto");
+}
+$("btnSair").onclick = sair;
+
+async function entrar() {
+  estado.email = estado.email || localStorage.getItem("dx_email") || "";
+  $("emailLogado").textContent = estado.email;
+  try {
+    estado.orgs = await api("/orgs");
+    if (!estado.orgs.length) {
+      const nova = await api("/orgs", { method: "POST", corpo: { name: "Meu workspace" } });
+      estado.orgs = [nova];
+    }
+    estado.org = estado.org || estado.orgs[0];
+    $("seletorOrg").innerHTML = estado.orgs.map((o) => `<option value="${escapar(o.slug)}"${o.slug === estado.org.slug ? " selected" : ""}>${escapar(o.name)}</option>`).join("");
+    $("telaLogin").classList.add("oculto");
+    $("telaApp").classList.remove("oculto");
+    await carregarTudo();
+    clearInterval(estado.timer);
+    estado.timer = setInterval(() => { if (estado.aba === "documentos") carregarDocumentos(); }, 4000);
+  } catch (e) {
+    erro(e.message);
+    sair();
+  }
+}
+
+$("seletorOrg").onchange = async (evento) => {
+  estado.org = estado.orgs.find((o) => o.slug === evento.target.value);
+  await carregarTudo();
+};
+
+/* ---------------------------------------------------------- carregar */
+async function carregarTudo() {
+  await carregarMetricas();
+  if (estado.aba === "documentos") await carregarDocumentos();
+  if (estado.aba === "chaves") await carregarChaves();
+  if (estado.aba === "webhooks") await carregarWebhooks();
+  if (estado.aba === "equipe") await carregarEquipe();
+  if (estado.aba === "plano") await carregarPlanos();
+}
+
+function pintarBarra(id, percentual) {
+  const barra = $(id);
+  barra.classList.toggle("alerta", percentual >= 80);
+  barra.firstElementChild.style.width = Math.min(percentual, 100) + "%";
+}
+
+async function carregarMetricas() {
+  try {
+    const atual = await api("/orgs/current");
+    estado.org = Object.assign({}, estado.org, atual);
+    $("seloPapel").textContent = atual.role;
+    $("seloPlano").textContent = atual.plan.toUpperCase();
+    $("seloPlano").className = "pill " + (atual.plan === "pro" ? "pro" : "");
+    const uso = atual.uso;
+    $("mDocs").textContent = uso.documentos.uso + " / " + uso.documentos.limite;
+    pintarBarra("bDocs", uso.documentos.percentual);
+    $("mPaginas").textContent = uso.paginas.uso + " / " + uso.paginas.limite;
+    pintarBarra("bPaginas", uso.paginas.percentual);
+    $("mStorage").textContent = uso.armazenamento_mb.uso + " MB";
+    pintarBarra("bStorage", uso.armazenamento_mb.percentual);
+    const resumo = await api("/jobs/resumo");
+    $("mFila").textContent = (resumo.queued || 0) + (resumo.running || 0);
+    $("mFilaDetalhe").textContent = `${resumo.queued || 0} aguardando / ${resumo.running || 0} rodando / ${resumo.error || 0} erro`;
+  } catch (e) { erro(e.message); }
+}
+
+/* --------------------------------------------------------- documentos */
+const STATUS = { queued: "na fila", running: "processando", done: "pronto", ready: "pronto", error: "erro", sem_texto: "sem texto" };
+
+async function carregarDocumentos() {
+  try {
+    estado.docs = await api("/documents?limite=25");
+    const corpo = $("tabelaDocs");
+    corpo.innerHTML = estado.docs.map((doc) => {
+      const campos = doc.fields ? doc.fields.length : 0;
+      return `<tr>
+        <td><div style="font-weight:600">${escapar(doc.filename)}</div><div class="mono" style="color:var(--suave)">${escapar((doc.sha256 || "").slice(0, 12))}</div></td>
+        <td><span class="status ${escapar(doc.status)}">${escapar(STATUS[doc.status] || doc.status)}</span></td>
+        <td>${doc.pages || 0}</td>
+        <td>${campos}</td>
+        <td>${dataCurta(doc.created_at)}</td>
+        <td style="text-align:right; white-space:nowrap">
+          <button class="sec mini" onclick="baixar(${doc.id})">baixar</button>
+          <button class="sec mini" onclick="reprocessar(${doc.id})">reprocessar</button>
+          <button class="perigo mini" onclick="apagar(${doc.id})">x</button>
+        </td></tr>`;
+    }).join("");
+    mostrar("vazioDocs", estado.docs.length === 0);
+  } catch (e) { erro(e.message); }
+}
+
+window.baixar = async (id) => {
+  try {
+    const resposta = await fetch("/documents/" + id + "/file", { headers: { Authorization: "Bearer " + estado.token } });
+    if (!resposta.ok) throw new Error(mensagemDe(await resposta.json().catch(() => null)));
+    const blob = await resposta.blob();
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = "documento-" + id;
+    link.click();
+    URL.revokeObjectURL(link.href);
+  } catch (e) { erro(e.message); }
+};
+
+window.reprocessar = async (id) => {
+  try { await api(`/documents/${id}/reprocess`, { method: "POST" }); await carregarDocumentos(); }
+  catch (e) { erro(e.message); }
+};
+
+window.apagar = async (id) => {
+  if (!confirm("Apagar esse documento e o arquivo original?")) return;
+  try { await api(`/documents/${id}`, { method: "DELETE" }); await carregarDocumentos(); await carregarMetricas(); }
+  catch (e) { erro(e.message); }
+};
+
+const drop = $("drop");
+drop.onclick = () => $("arquivo").click();
+drop.ondragover = (evento) => { evento.preventDefault(); drop.classList.add("ativo"); };
+drop.ondragleave = () => drop.classList.remove("ativo");
+drop.ondrop = (evento) => {
+  evento.preventDefault();
+  drop.classList.remove("ativo");
+  if (evento.dataTransfer.files.length) enviarArquivo(evento.dataTransfer.files[0]);
+};
+$("arquivo").onchange = (evento) => { if (evento.target.files.length) enviarArquivo(evento.target.files[0]); };
+
+function enviarArquivo(arquivo) {
+  const formulario = new FormData();
+  formulario.append("arquivo", arquivo);
+  const requisicao = new XMLHttpRequest();
+  requisicao.open("POST", "/documents");
+  requisicao.setRequestHeader("Authorization", "Bearer " + estado.token);
+  if (estado.org) requisicao.setRequestHeader("X-Org-Slug", estado.org.slug);
+  mostrar("progressoBox", true);
+  mostrar("erroUpload", false);
+  $("progressoTxt").textContent = "enviando " + arquivo.name;
+  requisicao.upload.onprogress = (evento) => {
+    if (evento.lengthComputable) $("progresso").value = Math.round((evento.loaded / evento.total) * 100);
+  };
+  requisicao.onload = async () => {
+    mostrar("progressoBox", false);
+    if (requisicao.status >= 200 && requisicao.status < 300) {
+      await carregarDocumentos(); await carregarMetricas();
+    } else {
+      let dados = null;
+      try { dados = JSON.parse(requisicao.responseText); } catch (_) {}
+      $("erroUpload").textContent = mensagemDe(dados);
+      mostrar("erroUpload", true);
+    }
+  };
+  requisicao.onerror = () => { mostrar("progressoBox", false); $("erroUpload").textContent = "falha de rede no envio"; mostrar("erroUpload", true); };
+  requisicao.send(formulario);
+}
+
+$("btnAtualizar").onclick = carregarDocumentos;
+
+/* -------------------------------------------------------------- chaves */
+async function carregarChaves() {
+  try {
+    const chaves = await api("/orgs/keys");
+    $("tabelaChaves").innerHTML = chaves.map((chave) => `<tr>
+      <td>${escapar(chave.name)}</td>
+      <td class="mono">${escapar(chave.prefix)}...</td>
+      <td>${escapar(chave.role)}</td>
+      <td>${chave.last_used_at ? dataCurta(chave.last_used_at) : "nunca"}</td>
+      <td style="text-align:right; white-space:nowrap">
+        <button class="sec mini" onclick="rotacionar(${chave.id})">rotacionar</button>
+        <button class="perigo mini" onclick="revogar(${chave.id})">revogar</button>
+      </td></tr>`).join("");
+    mostrar("vazioChaves", chaves.length === 0);
+  } catch (e) { erro(e.message); }
+}
+
+function abrirModalChave(chave) {
+  $("chaveNova").textContent = chave;
+  $("modalChave").showModal();
+}
+$("btnFecharModal").onclick = () => $("modalChave").close();
+$("btnCopiar").onclick = async () => {
+  try { await navigator.clipboard.writeText($("chaveNova").textContent); $("btnCopiar").textContent = "copiado"; }
+  catch (_) { $("btnCopiar").textContent = "selecione e copie"; }
+};
+
+$("btnCriarChave").onclick = async () => {
+  try {
+    const criada = await api("/orgs/keys", { method: "POST", corpo: { name: $("nomeChave").value.trim(), role: $("papelChave").value } });
+    abrirModalChave(criada.key);
+    $("nomeChave").value = "";
+    await carregarChaves();
+  } catch (e) { erro(e.message); }
+};
+
+window.rotacionar = async (id) => {
+  try { const nova = await api(`/orgs/keys/${id}/rotate`, { method: "POST" }); abrirModalChave(nova.key); await carregarChaves(); }
+  catch (e) { erro(e.message); }
+};
+window.revogar = async (id) => {
+  if (!confirm("Revogar essa chave? Quem estiver usando para de funcionar agora.")) return;
+  try { await api(`/orgs/keys/${id}`, { method: "DELETE" }); await carregarChaves(); }
+  catch (e) { erro(e.message); }
+};
+
+/* ------------------------------------------------------------ webhooks */
+async function carregarWebhooks() {
+  try {
+    const itens = await api("/orgs/webhooks");
+    $("tabelaWebhooks").innerHTML = itens.map((item) => `<tr>
+      <td class="mono">${escapar(item.url)}</td>
+      <td>${escapar(item.events)}</td>
+      <td>${item.last_status ?? "-"}</td>
+      <td style="text-align:right; white-space:nowrap">
+        <button class="sec mini" onclick="pingar(${item.id})">testar</button>
+        <button class="sec mini" onclick="entregas(${item.id})">entregas</button>
+        <button class="perigo mini" onclick="removerWebhook(${item.id})">x</button>
+      </td></tr>`).join("");
+    mostrar("vazioWebhooks", itens.length === 0);
+  } catch (e) { erro(e.message); }
+}
+
+$("btnCriarWebhook").onclick = async () => {
+  try {
+    const criado = await api("/orgs/webhooks", { method: "POST", corpo: { url: $("urlWebhook").value.trim(), events: $("eventoWebhook").value.trim() } });
+    $("urlWebhook").value = "";
+    $("entregasWebhook").innerHTML = `<div class="aviso">Segredo do webhook (use para validar a assinatura): <span class="mono">${escapar(criado.secret)}</span></div>`;
+    await carregarWebhooks();
+  } catch (e) { erro(e.message); }
+};
+
+window.pingar = async (id) => {
+  try {
+    const resultado = await api(`/orgs/webhooks/${id}/ping`, { method: "POST" });
+    if (resultado.ok) erro("Ping entregue: HTTP " + resultado.status_code);
+    else erro("Falhou: " + (resultado.erro || "sem resposta"));
+  } catch (e) { erro(e.message); }
+};
+
+window.entregas = async (id) => {
+  try {
+    const itens = await api(`/orgs/webhooks/${id}/deliveries`);
+    $("entregasWebhook").innerHTML = "<h3>Entregas recentes</h3>" + (itens.length ? `<table><thead><tr><th>Evento</th><th>Status</th><th>Tentativas</th><th>Quando</th></tr></thead><tbody>` +
+      itens.map((item) => `<tr><td>${escapar(item.event)}</td><td><span class="status ${item.ok ? "done" : "error"}">${item.status_code ?? "erro"}</span></td><td>${item.attempts}</td><td>${dataCurta(item.created_at)}</td></tr>`).join("") + "</tbody></table>" : '<div class="vazio">Nenhuma entrega ainda.</div>');
+  } catch (e) { erro(e.message); }
+};
+
+window.removerWebhook = async (id) => {
+  if (!confirm("Remover esse webhook?")) return;
+  try { await api(`/orgs/webhooks/${id}`, { method: "DELETE" }); await carregarWebhooks(); }
+  catch (e) { erro(e.message); }
+};
+
+/* -------------------------------------------------------------- equipe */
+async function carregarEquipe() {
+  try {
+    const [membros, convites] = await Promise.all([api("/orgs/members"), api("/orgs/invites")]);
+    $("tabelaMembros").innerHTML = membros.map((membro) => `<tr>
+      <td>${escapar(membro.email)}</td>
+      <td><select data-membro="${membro.user_id}" style="width:auto">${["owner", "admin", "member", "viewer"].map((papel) => `<option value="${papel}"${papel === membro.role ? " selected" : ""}>${papel}</option>`).join("")}</select></td>
+      <td>${dataCurta(membro.created_at)}</td>
+      <td style="text-align:right"><button class="perigo mini" onclick="removerMembro(${membro.user_id})">remover</button></td>
+    </tr>`).join("");
+    document.querySelectorAll("[data-membro]").forEach((select) => {
+      select.onchange = async () => {
+        try { await api(`/orgs/members/${select.dataset.membro}`, { method: "PATCH", corpo: { role: select.value } }); }
+        catch (e) { erro(e.message); await carregarEquipe(); }
+      };
+    });
+    $("tabelaConvites").innerHTML = convites.filter((c) => !c.accepted_at).map((convite) => `<tr>
+      <td>${escapar(convite.email)}</td><td>${escapar(convite.role)}</td><td>${dataCurta(convite.expires_at)}</td>
+      <td style="text-align:right"><button class="perigo mini" onclick="cancelarConvite(${convite.id})">cancelar</button></td>
+    </tr>`).join("");
+  } catch (e) { erro(e.message); }
+}
+
+$("btnConvidar").onclick = async () => {
+  try {
+    const convite = await api("/orgs/invites", { method: "POST", corpo: { email: $("emailConvite").value.trim(), role: $("papelConvite").value } });
+    $("conviteGerado").innerHTML = `Convite de <b>${escapar(convite.email)}</b> criado. Token (valido 7 dias):<br><span class="mono">${escapar(convite.token)}</span>`;
+    mostrar("conviteGerado", true);
+    $("emailConvite").value = "";
+    await carregarEquipe();
+  } catch (e) { erro(e.message); }
+};
+
+$("btnAceitar").onclick = async () => {
+  try {
+    await api("/orgs/invites/accept", { method: "POST", corpo: { token: $("tokenConvite").value.trim() } });
+    erro("Convite aceito. Escolha a organizacao no topo.");
+    estado.orgs = await api("/orgs");
+    $("seletorOrg").innerHTML = estado.orgs.map((o) => `<option value="${escapar(o.slug)}">${escapar(o.name)}</option>`).join("");
+  } catch (e) { erro(e.message); }
+};
+
+window.removerMembro = async (id) => {
+  if (!confirm("Remover essa pessoa da organizacao?")) return;
+  try { await api(`/orgs/members/${id}`, { method: "DELETE" }); await carregarEquipe(); }
+  catch (e) { erro(e.message); }
+};
+window.cancelarConvite = async (id) => {
+  try { await api(`/orgs/invites/${id}`, { method: "DELETE" }); await carregarEquipe(); }
+  catch (e) { erro(e.message); }
+};
+
+/* --------------------------------------------------------------- plano */
+async function carregarPlanos() {
+  try {
+    const dados = await api("/billing/planos");
+    const assinatura = await api("/billing/assinatura");
+    $("cartoesPlanos").innerHTML = dados.planos.map((plano) => `
+      <div class="card">
+        <h3>${escapar(plano.nome)}</h3>
+        <div class="numero">R$ ${plano.preco_brl}<span style="font-size:13px; color:var(--suave)">/mes</span></div>
+        <p style="color:var(--suave)">${escapar(plano.descricao)}</p>
+        <ul style="color:var(--suave); padding-left:18px; font-size:13px">
+          <li>${plano.limites.docs_mes} documentos/mes</li>
+          <li>${plano.limites.paginas_mes} paginas/mes</li>
+          <li>${plano.limites.rpm} req/min por chave</li>
+          <li>${plano.limites.assentos} assentos e ${plano.limites.webhooks} webhook(s)</li>
+        </ul>
+        <button ${plano.id === assinatura.plano ? "disabled" : ""} onclick="assinar('${plano.id}')">
+          ${plano.id === assinatura.plano ? "Plano atual" : "Assinar " + plano.nome}
+        </button>
+      </div>`).join("");
+  } catch (e) { erro(e.message); }
+}
+
+window.assinar = async (plano) => {
+  try {
+    const retorno = await api("/billing/checkout", { method: "POST", corpo: { plano } });
+    $("retornoCheckout").textContent = JSON.stringify(retorno, null, 2);
+    mostrar("retornoCheckout", true);
+  } catch (e) { erro(e.message); }
+};
+
+/* ---------------------------------------------------------------- abas */
+document.querySelectorAll(".abas button").forEach((botao) => {
+  botao.onclick = async () => {
+    estado.aba = botao.dataset.aba;
+    document.querySelectorAll(".abas button").forEach((outro) => outro.classList.toggle("ativa", outro === botao));
+    ["documentos", "chaves", "webhooks", "equipe", "plano"].forEach((aba) => mostrar("aba-" + aba, aba === estado.aba));
+    await carregarTudo();
+  };
+});
+
+/* --------------------------------------------------------------- boot */
+if (estado.token) {
+  entrar();
+} else {
+  mostrar("telaLogin", true);
+}
+</script>
+</body>
+</html>

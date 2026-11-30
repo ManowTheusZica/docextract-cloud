@@ -22,8 +22,11 @@ SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False
 
 def init_db() -> None:
     from . import models  # noqa: F401  (registra as tabelas)
+    from .migrations import aplicar
 
     Base.metadata.create_all(bind=engine)
+    # bancos criados antes do v3 nao tem org_id/storage_key: adiciona sem perder dado
+    aplicar(engine, SessionLocal)
 
 
 def get_db():

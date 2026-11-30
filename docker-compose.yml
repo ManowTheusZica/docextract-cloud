@@ -3,38 +3,50 @@ services:
     build: .
     ports:
       - "8000:8000"
-    environment:
+    environment: &ambiente
       DATABASE_URL: postgresql+psycopg://docextract:docextract@db:5432/docextract
       SECRET_KEY: ${SECRET_KEY:-troque-esta-chave}
       QUEUE_MODE: redis
       REDIS_URL: redis://redis:6379/0
       RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-600}
+      # arquivo original: MinIO local (troque por S3 real em producao)
+      STORAGE_MODE: s3
+      S3_ENDPOINT: http://minio:9000
+      S3_BUCKET: docextract
+      S3_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: ${MINIO_USER:-docextract}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_PASSWORD:-docextract123}
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:8000}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-whsec_teste_local}
+      WEBHOOK_RETRIES: "3"
     depends_on:
       db:
         condition: service_healthy
       redis:
         condition: service_healthy
+      minio:
+        condition: service_started
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:8000/health')"]
       interval: 10s
       timeout: 3s
       retries: 3
 
-  worker:
+  # dois workers de verdade (compose nao respeita 'deploy.replicas' fora do swarm)
+  worker1: &worker
     build: .
     command: python -m app.worker
-    environment:
-      DATABASE_URL: postgresql+psycopg://docextract:docextract@db:5432/docextract
-      SECRET_KEY: ${SECRET_KEY:-troque-esta-chave}
-      QUEUE_MODE: redis
-      REDIS_URL: redis://redis:6379/0
+    environment: *ambiente
     depends_on:
       db:
         condition: service_healthy
       redis:
         condition: service_healthy
-    deploy:
-      replicas: 2
+      minio:
+        condition: service_started
+
+  worker2:
+    <<: *worker
 
   db:
     image: postgres:16-alpine
@@ -57,6 +69,29 @@ services:
       interval: 5s
       retries: 5
 
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_USER:-docextract}
+      MINIO_ROOT_PASSWORD: ${MINIO_PASSWORD:-docextract123}
+    ports:
+      - "9001:9001"  # console web do MinIO
+    volumes:
+      - arquivos:/data
+
+  # cria o bucket uma vez e sai
+  minio-init:
+    image: minio/mc:latest
+    depends_on:
+      - minio
+    entrypoint: >
+      /bin/sh -c "
+      until mc alias set local http://minio:9000 ${MINIO_USER:-docextract} ${MINIO_PASSWORD:-docextract123}; do sleep 2; done;
+      mc mb --ignore-existing local/docextract;
+      echo bucket pronto;
+      "
+
   prometheus:
     image: prom/prometheus:latest
     volumes:
@@ -68,3 +103,4 @@ services:
 
 volumes:
   dados:
+  arquivos:

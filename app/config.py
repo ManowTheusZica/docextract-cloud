@@ -15,6 +15,21 @@ class Settings:
     max_upload_mb: int = int(os.getenv("MAX_UPLOAD_MB", "10"))
     rate_limit_per_minute: int = int(os.getenv("RATE_LIMIT_PER_MINUTE", "60"))
 
+    # Armazenamento do arquivo original: permite baixar e reprocessar depois
+    storage_mode: str = os.getenv("STORAGE_MODE", "disk")  # none | disk | s3
+    storage_dir: str = os.getenv("STORAGE_DIR", "./storage")
+    s3_bucket: str = os.getenv("S3_BUCKET", "docextract")
+    s3_endpoint: str | None = os.getenv("S3_ENDPOINT")  # ex: http://minio:9000
+    s3_region: str = os.getenv("S3_REGION", "us-east-1")
+
+    # Webhooks
+    webhook_timeout: int = int(os.getenv("WEBHOOK_TIMEOUT", "5"))
+    webhook_retries: int = int(os.getenv("WEBHOOK_RETRIES", "3"))
+
+    # Cobranca (modo teste por padrao; sem chamada externa)
+    stripe_webhook_secret: str = os.getenv("STRIPE_WEBHOOK_SECRET", "whsec_teste_local")
+    app_base_url: str = os.getenv("APP_BASE_URL", "http://localhost:8000")
+
     # OCR: usado apenas quando o PDF nao tem camada de texto util
     ocr_ativo: bool = os.getenv("OCR_ATIVO", "1") not in ("0", "false", "False")
     ocr_dpi: int = int(os.getenv("OCR_DPI", "200"))

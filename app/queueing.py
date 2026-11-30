@@ -96,6 +96,11 @@ def process_document(document_id: int, conteudo: bytes) -> None:
             registro.extracoes.inc(resultado="falha_interna")
 
         db.commit()
+
+        # avisa a integracao do cliente depois do commit: webhook nao pode ver dado nao salvo
+        from .webhooks import notificar_documento
+
+        notificar_documento(documento.org_id, documento)
     finally:
         db.close()
 

@@ -10,9 +10,9 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..models import Document, Job, User
+from ..models import Document, Job
 from ..schemas import JobOut
-from ..security import get_current_user
+from ..tenancy import Contexto, contexto
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 
@@ -25,12 +25,12 @@ def listar(
     limite: int = Query(50, ge=1, le=200),
     pagina: int = Query(1, ge=1),
     db: Session = Depends(get_db),
-    usuario: User = Depends(get_current_user),
+    ctx: Contexto = Depends(contexto),
 ):
     consulta = (
         select(Job)
         .join(Document, Document.id == Job.document_id)
-        .where(Document.user_id == usuario.id)
+        .where(Document.org_id == ctx.org.id)
         .order_by(Job.id.desc())
         .offset((pagina - 1) * limite)
         .limit(limite)
@@ -45,12 +45,12 @@ def listar(
 
 
 @router.get("/resumo")
-def resumo(db: Session = Depends(get_db), usuario: User = Depends(get_current_user)):
-    """Contagem por status do usuario logado - usado no painel."""
+def resumo(db: Session = Depends(get_db), ctx: Contexto = Depends(contexto)):
+    """Contagem por status da organizacao - usado no painel."""
     linhas = db.execute(
         select(Job.status, func.count(Job.id))
         .join(Document, Document.id == Job.document_id)
-        .where(Document.user_id == usuario.id)
+        .where(Document.org_id == ctx.org.id)
         .group_by(Job.status)
     ).all()
     contagem = {status: 0 for status in STATUS_VALIDOS}

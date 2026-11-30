@@ -3,14 +3,15 @@ from __future__ import annotations
 import time
 from collections import defaultdict, deque
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse, PlainTextResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 
 from .config import settings
 from .database import init_db
 from .metrics import registro
-from .routers import auth, documents, jobs
+from .routers import auth, billing, documents, jobs, keys, orgs, webhooks
 
 
 def limite_estourado(janela: list[float], limite: int, agora: float) -> bool:
@@ -41,7 +42,7 @@ def create_app() -> FastAPI:
         lifespan=_ciclo_de_vida,
         title="DocExtract Cloud",
         description="API de extracao de campos de documentos com fila, auth e testes.",
-        version="0.2.0",
+        version="3.0.0",
     )
 
     _historico: dict[str, deque] = defaultdict(deque)
@@ -76,7 +77,12 @@ def create_app() -> FastAPI:
 
     @app.get("/health", tags=["infra"])
     def health():
-        return {"status": "ok", "versao": app.version, "fila": settings.queue_mode}
+        return {
+            "status": "ok",
+            "versao": app.version,
+            "fila": settings.queue_mode,
+            "storage": settings.storage_mode,
+        }
 
     @app.get("/metrics", tags=["infra"], response_class=PlainTextResponse)
     def metrics():
@@ -86,6 +92,29 @@ def create_app() -> FastAPI:
     app.include_router(auth.router)
     app.include_router(documents.router)
     app.include_router(jobs.router)
+    app.include_router(orgs.router)
+    app.include_router(keys.router)
+    app.include_router(webhooks.router)
+    app.include_router(billing.router)
+
+    @app.get("/dashboard", include_in_schema=False)
+    def dashboard():
+        """Painel de uma pagina, servido pela propria API (mesma origem, sem CORS)."""
+        caminho = Path(__file__).parent / "static" / "dashboard.html"
+        if not caminho.exists():  # pragma: no cover - so' se alguem apagar o arquivo
+            return JSONResponse({"detail": "painel nao encontrado"}, status_code=404)
+        return FileResponse(caminho, media_type="text/html")
+
+    @app.get("/", include_in_schema=False)
+    def raiz():
+        return {
+            "app": "DocExtract Cloud",
+            "versao": app.version,
+            "docs": "/docs",
+            "painel": "/dashboard",
+            "metricas": "/metrics",
+        }
+
     return app
 
 
