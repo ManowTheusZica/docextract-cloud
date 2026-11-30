@@ -185,6 +185,44 @@ renderizando sem erro de console.
 
 ---
 
+## 11. Ilimitado e' `None`, nao um numero grande
+
+**Problema.** O dono do produto nao pode ter teto. O atalho tentador e' `doc_mes =
+1_000_000_000` e seguir com a mesma comparacao em todo lugar.
+
+**Decisao.** Limite `None` significa "sem teto": a checagem de cota e' literalmente
+pulada, o JSON sai com `null` e o painel mostra `infinito`. Um numero gigante seria
+mentira com cara de verdade - e um dia alguem bate nele.
+
+**Trade-off.** Todo consumidor de `limites_do_plano()` precisa tratar `None`; sao tres
+funcoes (`resumo_uso`, `verificar_cota_documento`, `verificar_cota_recurso`) e o
+rate limit. Em troca, o dono nao aparece em nenhum relatorio de "usou 100% da cota".
+
+**Numero.** Teste `test_dono_passa_de_cota_e_de_assentos` cria 5 chaves (free permite 3)
+e 4 documentos na mesma org e passa; a mesma org com plano free devolve 402 na chave 4.
+
+---
+
+## 12. Plano do dono por e-mail, e nao por "primeiro usuario"
+
+**Problema.** "O primeiro que se cadastrar vira admin" quebra em qualquer deploy com
+banco reaproveitado e e' um presente para quem descobrir a URL antes de voce.
+
+**Decisao.** `OWNER_EMAILS` (env, lista separada por virgula) define quem nasce com
+plano `owner`. A verificacao roda em `contexto()` e em `/auth/register`, e so' grava
+quando muda algo.
+
+**Trade-off.** Trocar de e-mail exige mexer no ambiente e reiniciar. Para concessao
+avulsa (cliente fechou Enterprise no telefone) existe `POST /admin/orgs/{slug}/plano`
+com `X-Admin-Token`; sem `ADMIN_TOKEN` definido o router responde 404 - endpoint
+administrativo nao fica aberto por esquecimento.
+
+**Numero.** 9 testes em `tests/test_planos.py` cobrem: owner sem teto, owner barrado no
+checkout (409), 4 planos assinaveis na ordem certa, checkout business (R$ 249), token
+errado (403), plano invalido (400) e org inexistente (404).
+
+---
+
 ## O que NAO foi feito (e o motivo)
 
 - **E-mail de convite**: o token volta na resposta e aparece no painel. Enviar e-mail

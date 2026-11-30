@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..models import Invite, Membership, Organization, User, agora_naive
-from ..quota import limites_do_plano, resumo_uso, verificar_cota_recurso
+from ..quota import PLANO_DONO, limites_do_plano, resumo_uso, verificar_cota_recurso
 from ..schemas import (
     InviteAccept,
     InviteCreate,
@@ -87,6 +87,7 @@ def atual(ctx: Contexto = Depends(contexto), db: Session = Depends(get_db)):
         "name": ctx.org.name,
         "slug": ctx.org.slug,
         "plan": ctx.org.plan,
+        "ilimitado": ctx.org.plan == PLANO_DONO,
         "role": ctx.role,
         "via": ctx.via,
         "ator": ctx.ator,
@@ -113,6 +114,7 @@ def renomear(
 def uso(ctx: Contexto = Depends(contexto), db: Session = Depends(get_db)):
     return {
         "plano": ctx.org.plan,
+        "ilimitado": ctx.org.plan == PLANO_DONO,
         "limites": limites_do_plano(ctx.org.plan),
         "uso": resumo_uso(db, ctx.org),
     }

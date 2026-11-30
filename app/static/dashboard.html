@@ -302,10 +302,15 @@
     position:relative; overflow:hidden}
   .plano.destaque{background:linear-gradient(170deg,rgba(200,247,81,.08),var(--card));
     border-color:rgba(200,247,81,.35)}
+  .plano.dono{background:linear-gradient(170deg,rgba(91,233,192,.10),var(--card));
+    border-color:rgba(91,233,192,.42)}
+  .plano.dono .nome{color:var(--menta)}
+  .dono-tag{margin-top:16px; font-size:12px; color:var(--suave); border-top:1px solid var(--line);
+    padding-top:12px}
   .plano .nome{font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--suave)}
   .plano .preco{font-size:38px; letter-spacing:-.05em; margin:8px 0 2px}
   .plano .preco small{font-size:13px; color:var(--suave); letter-spacing:0}
-  .plano ul{list-style:none; padding:0; margin:16px 0 18px; display:grid; gap:7px; font-size:13px; color:#b9c0c9}
+  .plano ul{list-style:none; padding:0; margin:16px 0 18px; display:grid; gap:7px; font-size:13.5px; color:#cbd3dd}
   .plano li{display:flex; gap:8px; align-items:center}
   .plano li::before{content:""; width:5px; height:5px; border-radius:50%; background:var(--lima); flex:0 0 auto}
 
@@ -742,6 +747,12 @@ async function api(caminho, opcoes = {}) {
   return dados;
 }
 
+/* ---------------------------------------------------------- ilimitado */
+const ILIMITADO = "\u221e";
+const ehIlimitado = (bloco) => !!bloco && (bloco.ilimitado === true || bloco.limite === null);
+const textoLimite = (bloco, sufixo = "") => ehIlimitado(bloco) ? ILIMITADO : bloco.limite + sufixo;
+const numLimite = (valor) => (valor === null || valor === undefined) ? "ilimitado" : valor.toLocaleString("pt-BR");
+
 /* ------------------------------------------------------------ contagem */
 function animarNumero(el, alvo, sufixo = "") {
   const inicio = Number(el.dataset.valor || 0);
@@ -871,32 +882,39 @@ async function carregarMetricas() {
   try {
     const atual = await api("/orgs/current");
     estado.org = Object.assign({}, estado.org, atual);
+    const ehDono = atual.plan === "owner";
     $("seloPapel").textContent = atual.role;
-    $("seloPlano").textContent = atual.plan === "pro" ? "PRO" : "FREE";
-    $("seloPlano").style.color = atual.plan === "pro" ? "var(--lima)" : "var(--suave)";
+    $("seloPapel").style.display = ehDono ? "none" : "";
+    $("seloPlano").textContent = ehDono ? "OWNER" : String(atual.plan || "free").toUpperCase();
+    $("seloPlano").style.color = ehDono ? "var(--lima)" : "var(--suave)";
+    $("seloPlano").style.borderColor = ehDono ? "rgba(200,247,81,.45)" : "";
 
     const uso = atual.uso;
+    const semTeto = ehIlimitado(uso.documentos);
     animarNumero($("mDocs"), uso.documentos.uso);
-    $("mDocsLimite").textContent = "/ " + uso.documentos.limite;
+    $("mDocsLimite").textContent = "/ " + textoLimite(uso.documentos);
 
     const percentual = uso.documentos.percentual;
     const anel = $("anelDocs");
     anel.style.strokeDasharray = CIRCUNFERENCIA;
-    anel.style.strokeDashoffset = CIRCUNFERENCIA * (1 - Math.min(percentual, 100) / 100);
-    anel.style.stroke = percentual >= 80 ? "var(--vermelho)" : "var(--lima)";
-    $("anelDocsTxt").textContent = Math.round(percentual) + "%";
-    $("mDocsNota").textContent = "renova em " + uso.renova_em;
+    anel.style.strokeDashoffset = semTeto ? 0 : CIRCUNFERENCIA * (1 - Math.min(percentual, 100) / 100);
+    anel.style.stroke = (!semTeto && percentual >= 80) ? "var(--vermelho)" : "var(--lima)";
+    $("anelDocsTxt").textContent = semTeto ? ILIMITADO : Math.round(percentual) + "%";
+    $("mDocsNota").textContent = semTeto ? "plano sem teto de uso" : "renova em " + uso.renova_em;
 
     animarNumero($("mPaginas"), uso.paginas.uso);
-    $("mPaginasLimite").textContent = "/ " + uso.paginas.limite;
+    $("mPaginasLimite").textContent = "/ " + textoLimite(uso.paginas);
+    $("bPaginas").style.display = ehIlimitado(uso.paginas) ? "none" : "";
     pintarBarra("bPaginas", uso.paginas.percentual);
 
     $("mStorage").textContent = uso.armazenamento_mb.uso;
-    $("mStorageLimite").textContent = "/ " + uso.armazenamento_mb.limite + " MB";
+    $("mStorageLimite").textContent = "/ " + textoLimite(uso.armazenamento_mb, " MB");
+    $("bStorage").style.display = ehIlimitado(uso.armazenamento_mb) ? "none" : "";
     pintarBarra("bStorage", uso.armazenamento_mb.percentual);
 
-    $("cotaMiniTxt").textContent = uso.documentos.uso + "/" + uso.documentos.limite;
-    $("cotaMiniBarra").style.width = Math.min(uso.documentos.percentual, 100) + "%";
+    $("cotaMiniTxt").textContent = uso.documentos.uso + "/" + textoLimite(uso.documentos);
+    $("cotaMiniBarra").style.width = semTeto ? "100%" : Math.min(uso.documentos.percentual, 100) + "%";
+    $("cotaMiniBarra").style.opacity = semTeto ? ".35" : "1";
 
     const resumo = await api("/jobs/resumo");
     const ativos = (resumo.queued || 0) + (resumo.running || 0);
@@ -1198,22 +1216,45 @@ async function carregarPlanos() {
   try {
     const dados = await api("/billing/planos");
     const assinatura = await api("/billing/assinatura");
-    $("cartoesPlanos").innerHTML = dados.planos.map((plano) => `
-      <div class="plano ${plano.id === "pro" ? "destaque" : ""}">
+    const ehDono = assinatura.ilimitado === true || assinatura.plano === "owner";
+    const usoAtual = (assinatura.uso && assinatura.uso.documentos) ? assinatura.uso.documentos.uso : 0;
+    const cartaoDono = ehDono ? `
+      <div class="plano dono" style="grid-column:1/-1">
+        <div class="nome">Plano do dono</div>
+        <div class="preco num">${ILIMITADO}<small> sem teto</small></div>
+        <div style="color:var(--suave); font-size:13px">
+          Documentos, páginas, armazenamento, assentos, chaves e webhooks sem limite.
+          Rate limit desligado. Nenhuma assinatura necessária.
+        </div>
+        <ul>
+          <li>uso atual: ${usoAtual} documento(s) neste mês</li>
+          <li>sem cobrança, sem renovação, sem upgrade</li>
+        </ul>
+      </div>` : "";
+    const grade = dados.planos.map((plano) => `
+      <div class="plano ${plano.destaque ? "destaque" : ""}">
         <div class="nome">${escapar(plano.nome)}</div>
-        <div class="preco num">R$ ${plano.preco_brl}<small>/mes</small></div>
+        <div class="preco num">R$ ${plano.preco_brl}<small>/mês</small></div>
         <div style="color:var(--suave); font-size:13px">${escapar(plano.descricao)}</div>
         <ul>
-          <li>${plano.limites.docs_mes.toLocaleString("pt-BR")} documentos/mês</li>
-          <li>${plano.limites.paginas_mes.toLocaleString("pt-BR")} páginas/mês</li>
-          <li>${plano.limites.rpm} requisições/min por chave</li>
-          <li>${plano.limites.assentos} assentos e ${plano.limites.webhooks} webhook(s)</li>
+          <li>${numLimite(plano.limites.docs_mes)} documentos/mês</li>
+          <li>${numLimite(plano.limites.paginas_mes)} páginas/mês</li>
+          <li>${numLimite(plano.limites.rpm)} requisições/min por chave</li>
+          <li>${numLimite(plano.limites.assentos)} assentos e ${numLimite(plano.limites.webhooks)} webhooks</li>
+          <li>${numLimite(plano.limites.storage_mb)} MB de armazenamento</li>
         </ul>
         <button class="btn ${plano.id === assinatura.plano ? "ghost" : ""}" style="width:100%"
           ${plano.id === assinatura.plano ? "disabled" : ""} onclick="assinar('${plano.id}')">
           ${plano.id === assinatura.plano ? "Plano atual" : "Assinar " + plano.nome}
         </button>
       </div>`).join("");
+
+    // dono nao compra nada: mostra o cartao dele e esconde o comercio
+    $("cartoesPlanos").innerHTML = ehDono ? cartaoDono : grade;
+    $("cartoesPlanos").style.gridTemplateColumns = ehDono ? "1fr" : "";
+    document.querySelectorAll("#aba-plano .bloco").forEach((el) => {
+      el.style.display = ehDono ? "none" : "";
+    });
   } catch (e) { erro(e.message); }
 }
 

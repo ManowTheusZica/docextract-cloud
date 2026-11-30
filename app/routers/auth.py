@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..models import User
+from ..quota import PLANO_DONO
 from ..schemas import Token, UserCreate, UserOut
 from ..security import create_token, hash_password, verify_password
 
@@ -23,9 +24,12 @@ def registrar(dados: UserCreate, db: Session = Depends(get_db)):
     db.refresh(usuario)
 
     # todo usuario nasce com um workspace proprio: o painel nunca abre vazio
-    from ..tenancy import criar_organizacao
+    from ..tenancy import criar_organizacao, eh_email_dono
 
-    criar_organizacao(db, "Workspace de %s" % dados.email.split("@")[0], usuario)
+    org = criar_organizacao(db, "Workspace de %s" % dados.email.split("@")[0], usuario)
+    # dono do produto nasce sem teto (o mesmo vale no login, em tenancy.contexto)
+    if eh_email_dono(usuario.email):
+        org.plan = PLANO_DONO
     db.commit()
     return usuario
 

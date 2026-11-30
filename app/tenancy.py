@@ -23,9 +23,10 @@ from fastapi import Depends, Header, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from .config import settings
 from .database import get_db
 from .models import ApiKey, Membership, Organization, User, agora_naive
-from .quota import limites_do_plano
+from .quota import PLANO_DONO, limites_do_plano
 from .security import decode_token
 
 PAPEIS = ("owner", "admin", "member", "viewer")
@@ -89,6 +90,28 @@ def slug_unico(db: Session, texto: str) -> str:
     return candidato
 
 
+def emails_dono() -> set:
+    """OWNER_EMAILS do ambiente, normalizado (minusculo, sem espaco)."""
+    return {item.strip().lower() for item in settings.owner_emails.split(",") if item.strip()}
+
+
+def eh_email_dono(email: str | None) -> bool:
+    return bool(email) and email.strip().lower() in emails_dono()
+
+
+def aplicar_plano_dono(db: Session, org: Organization, usuario: User | None) -> Organization:
+    """Dono nao tem teto: qualquer org dele vira plano owner.
+
+    Roda no maximo uma vez por request e so' grava quando muda algo, entao o
+    custo e' uma comparacao de string no caminho quente.
+    """
+    if usuario is not None and org.plan != PLANO_DONO and eh_email_dono(usuario.email):
+        org.plan = PLANO_DONO
+        db.commit()
+        db.refresh(org)
+    return org
+
+
 def criar_organizacao(db: Session, nome: str, dono: User | None = None) -> Organization:
     org = Organization(name=nome[:120], slug=slug_unico(db, nome))
     db.add(org)
@@ -140,7 +163,9 @@ def gerar_token_convite() -> tuple[str, str]:
     return token, hash_chave(token)
 
 
-def _limitar_por_chave(prefixo: str, limite: int) -> None:
+def _limitar_por_chave(prefixo: str, limite: int | None) -> None:
+    if limite is None:
+        return
     agora = datetime.now(timezone.utc).timestamp()
     janela = _janelas[prefixo]
     while janela and agora - janela[0] > 60:
@@ -219,9 +244,13 @@ def contexto(
         papel = papel_do_usuario(db, org.id, usuario.id)
         if papel is None:
             raise HTTPException(status.HTTP_403_FORBIDDEN, "Voce nao participa dessa organizacao")
+        org = aplicar_plano_dono(db, org, usuario)
+        _limitar_por_chave("user:%d" % usuario.id, limites_do_plano(org.plan)["rpm"])
         return Contexto(org=org, role=papel, user=usuario, via="jwt", ator=usuario.email)
 
     org = organizacao_do_usuario(db, usuario)
+    org = aplicar_plano_dono(db, org, usuario)
+    _limitar_por_chave("user:%d" % usuario.id, limites_do_plano(org.plan)["rpm"])
     papel = papel_do_usuario(db, org.id, usuario.id) or "viewer"
     return Contexto(org=org, role=papel, user=usuario, via="jwt", ator=usuario.email)
 

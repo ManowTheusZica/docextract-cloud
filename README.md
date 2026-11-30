@@ -1,6 +1,6 @@
 # DocExtract Cloud
 
-![CI](https://github.com/ManowTheusZica/docextract-cloud/actions/workflows/ci.yml/badge.svg) ![Python](https://img.shields.io/badge/python-3.12+-3776AB?logo=python&logoColor=white) ![Testes](https://img.shields.io/badge/testes-63-brightgreen)
+![CI](https://github.com/ManowTheusZica/docextract-cloud/actions/workflows/ci.yml/badge.svg) ![Python](https://img.shields.io/badge/python-3.12+-3776AB?logo=python&logoColor=white) ![Testes](https://img.shields.io/badge/testes-72-brightgreen)
 
 SaaS de extracao de campos de documentos brasileiros (CPF, CNPJ, SEI, PA, CEP, placa,
 datas). Recebe PDF/TXT, devolve JSON com confianca por campo e entrega o resultado por
@@ -20,7 +20,8 @@ cobranca por plano.
   rotacao e revogacao; chave nunca gerencia a organizacao
 - Cotas por plano checadas no upload: `402` com motivo (`quota_documentos`,
   `quota_paginas`, `quota_storage`) em vez de erro generico
-- Rate limit por chave (60 req/min free, 600 pro) com `429` e `Retry-After`
+- Rate limit por chave (120 free / 600 pro / 1200 business / 3000 enterprise;
+  owner sem limite) com `429` e `Retry-After`
 - Webhooks com assinatura HMAC-SHA256, retry em 5xx/timeout, sem retry em 4xx,
   e historico de cada entrega (`status`, `tentativas`, `erro`)
 - Download do original + **reprocessar** sem o cliente reenviar arquivo
@@ -41,7 +42,7 @@ cobranca por plano.
 
 | O que | Resultado | Onde |
 |---|---|---|
-| Testes | **63 passando** (+1 skip), 8,4 s | `pytest` |
+| Testes | **72 passando** (+1 skip), 8,4 s | `pytest` |
 | p95 do upload | **923 ms -> 474 ms** ao tirar a extracao da request | [docs/BENCHMARK.md](docs/BENCHMARK.md) |
 | OCR em pagina girada | **100%** de leitura utilizavel em 16 paginas (4 rotacoes) | [docs/OCR.md](docs/OCR.md) |
 | Custo do OCR | 4,2 s/pagina em CPU vs 4,2 ms na camada de texto | [docs/OCR.md](docs/OCR.md) |
@@ -170,21 +171,35 @@ def assinatura_valida(corpo: bytes, cabecalho: str, segredo: str) -> bool:
 | PATCH/DELETE | `/orgs/webhooks/{id}` | atualiza / remove |
 | GET | `/orgs/webhooks/{id}/deliveries` | historico de entregas |
 | POST | `/orgs/webhooks/{id}/ping` | teste sincrono |
-| GET | `/billing/planos` | planos e limites |
+| GET | `/billing/planos` | planos assinaveis e limites |
 | GET | `/billing/assinatura` | plano atual e uso |
 | POST | `/billing/checkout` | intencao de compra (modo teste) |
 | POST | `/billing/webhook` | evento assinado que troca o plano |
+| GET | `/admin/orgs` | lista orgs e planos (token de admin) |
+| POST | `/admin/orgs/{slug}/plano` | concede plano a mao (token de admin) |
 
 ## Planos
 
-| | Free | Pro |
-|---|---|---|
-| Preco | R$ 0 | R$ 79/mes |
-| Documentos/mes | 100 | 5.000 |
-| Paginas/mes | 500 | 50.000 |
-| Requisicoes/min por chave | 60 | 600 |
-| Assentos | 3 | 25 |
-| Webhooks | 1 | 10 |
+| | Free | Pro | Business | Enterprise | Owner |
+|---|---|---|---|---|---|
+| Preco | R$ 0 | R$ 79/mes | R$ 249/mes | R$ 899/mes | nao assina |
+| Documentos/mes | 100 | 5.000 | 25.000 | 100.000 | ilimitado |
+| Paginas/mes | 500 | 50.000 | 250.000 | 1.000.000 | ilimitado |
+| Requisicoes/min | 120 | 600 | 1.200 | 3.000 | sem teto |
+| Assentos | 3 | 25 | 100 | 500 | ilimitado |
+| Webhooks | 1 | 10 | 50 | 200 | ilimitado |
+| Armazenamento | 200 MB | 20 GB | 100 GB | 500 GB | ilimitado |
+
+`owner` nao esta' a venda: e' o plano de quem opera o produto. Toda org criada por
+um e-mail de `OWNER_EMAILS` vira owner automaticamente, e o endpoint `/admin`
+(protegido por `X-Admin-Token`) concede qualquer plano a mao - util para fechar
+Enterprise no telefone sem passar pelo Stripe.
+
+```bash
+curl -X POST localhost:8000/admin/orgs/minha-org/plano \
+  -H "X-Admin-Token: $ADMIN_TOKEN" -H "Content-Type: application/json" \
+  -d '{"plano": "enterprise"}'
+```
 
 ## Decisoes que valem explicar em entrevista
 
@@ -222,7 +237,7 @@ app/
   routers/         auth, documents, jobs, orgs, keys, webhooks, billing
 bench/             load.py (carga), k6_upload.js, bench_ocr.py
 docs/              BENCHMARK.md, OCR.md, DECISOES.md
-tests/             63 testes (API, OCR, limites, metricas, SaaS, migracao)
+tests/             72 testes (API, OCR, limites, metricas, SaaS, migracao)
 ```
 
 ## Proximos passos

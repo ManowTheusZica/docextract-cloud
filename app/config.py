@@ -30,6 +30,12 @@ class Settings:
     stripe_webhook_secret: str = os.getenv("STRIPE_WEBHOOK_SECRET", "whsec_teste_local")
     app_base_url: str = os.getenv("APP_BASE_URL", "http://localhost:8000")
 
+    # Dono do produto: e-mails que entram como plano owner (sem teto nenhum).
+    # Qualquer org criada por um deles vira owner automaticamente.
+    owner_emails: str = os.getenv("OWNER_EMAILS", "theus.magm@gmail.com")
+    # Token para conceder plano a mao (curl no /admin). Vazio desliga o endpoint.
+    admin_token: str = os.getenv("ADMIN_TOKEN", "")
+
     # OCR: usado apenas quando o PDF nao tem camada de texto util
     ocr_ativo: bool = os.getenv("OCR_ATIVO", "1") not in ("0", "false", "False")
     ocr_dpi: int = int(os.getenv("OCR_DPI", "200"))

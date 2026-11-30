@@ -11,7 +11,7 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from .config import settings
 from .database import init_db
 from .metrics import registro
-from .routers import auth, billing, documents, jobs, keys, orgs, webhooks
+from .routers import admin, auth, billing, documents, jobs, keys, orgs, webhooks
 
 
 def limite_estourado(janela: list[float], limite: int, agora: float) -> bool:
@@ -50,6 +50,11 @@ def create_app() -> FastAPI:
     @app.middleware("http")
     async def instrumentacao(request: Request, call_next):
         if request.url.path in ("/health", "/docs", "/openapi.json", "/metrics"):
+            return await call_next(request)
+
+        # Requisicao autenticada e' limitada pelo plano (tenancy/API key); aqui
+        # fica so' a protecao de borda contra trafego anonimo.
+        if request.headers.get("authorization") or request.headers.get("x-api-key"):
             return await call_next(request)
 
         cliente = request.client.host if request.client else "anon"
@@ -96,6 +101,7 @@ def create_app() -> FastAPI:
     app.include_router(keys.router)
     app.include_router(webhooks.router)
     app.include_router(billing.router)
+    app.include_router(admin.router)
 
     @app.get("/dashboard", include_in_schema=False)
     def dashboard():

@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 from ..config import settings
 from ..database import get_db
 from ..models import Organization, agora_naive
-from ..quota import PLANOS, limites_do_plano, resumo_uso
+from ..quota import PLANOS, PLANOS_ASSINAVEIS, PLANO_DONO, limites_do_plano, resumo_uso
 from ..schemas import CheckoutIn
 from ..tenancy import Contexto, contexto, exigir_dono
 
@@ -32,17 +32,20 @@ TOLERANCIA_SEGUNDOS = 300
 
 @router.get("/planos")
 def planos():
+    """Somente o que da' para assinar. O plano owner nao aparece aqui."""
     return {
         "planos": [
             {
                 "id": chave,
-                "nome": info["nome"],
-                "preco_brl": info["preco_brl"],
-                "descricao": info["descricao"],
+                "nome": PLANOS[chave]["nome"],
+                "preco_brl": PLANOS[chave]["preco_brl"],
+                "descricao": PLANOS[chave]["descricao"],
+                "destaque": PLANOS[chave]["destaque"],
                 "limites": limites_do_plano(chave),
             }
-            for chave, info in PLANOS.items()
-        ]
+            for chave in PLANOS_ASSINAVEIS
+        ],
+        "plano_dono": {"id": PLANO_DONO, "nome": "Owner", "ilimitado": True, "assinavel": False},
     }
 
 
@@ -51,6 +54,7 @@ def assinatura(ctx: Contexto = Depends(contexto), db: Session = Depends(get_db))
     return {
         "org": ctx.org.slug,
         "plano": ctx.org.plan,
+        "ilimitado": ctx.org.plan == PLANO_DONO,
         "plano_desde": ctx.org.plano_desde,
         "preco_brl": PLANOS.get(ctx.org.plan, PLANOS["free"])["preco_brl"],
         "uso": resumo_uso(db, ctx.org),
@@ -65,8 +69,16 @@ def checkout(
     db: Session = Depends(get_db),
 ):
     exigir_dono(ctx)
-    if dados.plano not in PLANOS:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Plano inexistente")
+    if ctx.org.plan == PLANO_DONO:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "Organizacao do dono ja' e' ilimitada; nao precisa de assinatura",
+        )
+    if dados.plano not in PLANOS_ASSINAVEIS:
+        raise HTTPException(
+            status.HTTP_400_BAD_REQUEST,
+            "Plano inexistente. Assinaveis: %s" % ", ".join(PLANOS_ASSINAVEIS),
+        )
     if dados.plano == ctx.org.plan:
         raise HTTPException(status.HTTP_409_CONFLICT, "A organizacao ja' esta nesse plano")
 
@@ -144,7 +156,7 @@ async def webhook_stripe(request: Request, db: Session = Depends(get_db)):
 
     if tipo == "checkout.session.completed":
         plano = metadados.get("plano", "pro")
-        if plano not in PLANOS:
+        if plano not in PLANOS and plano != PLANO_DONO:
             raise HTTPException(status.HTTP_400_BAD_REQUEST, "Plano invalido no evento")
         org.plan = plano
         org.plano_desde = agora_naive()
