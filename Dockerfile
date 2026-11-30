@@ -5,8 +5,14 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+# OCR e' opcional: a imagem padrao fica leve (~120 MB). Para incluir o motor
+# de OCR (RapidOCR + pymupdf + opencv-headless, ~+300 MB):
+#   docker build --build-arg COM_OCR=1 -t docextract:ocr .
+ARG COM_OCR=0
+
+COPY requirements.txt requirements-ocr.txt ./
+RUN pip install --no-cache-dir -r requirements.txt \
+    && if [ "$COM_OCR" = "1" ]; then pip install --no-cache-dir -r requirements-ocr.txt; fi
 
 COPY app ./app
 

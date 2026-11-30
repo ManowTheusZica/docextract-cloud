@@ -165,6 +165,11 @@ class Registro:
             "Trabalhos pendentes na fila (consulta no Redis)",
             self._ler_fila,
         )
+        self.ocr = Counter(
+            "docextract_ocr_total",
+            "Paginas processadas por OCR, por fonte e rotação aplicada",
+            ("fonte", "rotacao"),
+        )
 
     def _ler_fila(self) -> dict:
         from .config import settings
@@ -187,6 +192,7 @@ class Registro:
             self.extracoes,
             self.fila,
             self.fila_espera,
+            self.ocr,
         ):
             linhas.extend(coletor.linhas())
         return "\n".join(linhas) + "\n"

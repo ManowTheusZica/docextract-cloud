@@ -15,5 +15,12 @@ class Settings:
     max_upload_mb: int = int(os.getenv("MAX_UPLOAD_MB", "10"))
     rate_limit_per_minute: int = int(os.getenv("RATE_LIMIT_PER_MINUTE", "60"))
 
+    # OCR: usado apenas quando o PDF nao tem camada de texto util
+    ocr_ativo: bool = os.getenv("OCR_ATIVO", "1") not in ("0", "false", "False")
+    ocr_dpi: int = int(os.getenv("OCR_DPI", "200"))
+    ocr_max_paginas: int | None = int(os.getenv("OCR_MAX_PAGINAS", "0")) or None
+    ocr_rotacao_auto: bool = os.getenv("OCR_ROTACAO_AUTO", "1") not in ("0", "false", "False")
+    ocr_min_caracteres: int = int(os.getenv("OCR_MIN_CARACTERES", "40"))
+
 
 settings = Settings()

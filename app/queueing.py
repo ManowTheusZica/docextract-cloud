@@ -15,7 +15,7 @@ from sqlalchemy import select
 
 from .config import settings
 from .database import SessionLocal
-from .extraction import ExtracaoError, extrair_texto
+from .extraction import ExtracaoError, extrair_texto_com_ocr
 from .fields import extrair_campos
 from .metrics import registro
 from .models import Document, DocumentField, Job
@@ -40,8 +40,22 @@ def process_document(document_id: int, conteudo: bytes) -> None:
             db.commit()
 
         try:
-            texto, paginas = extrair_texto(documento.filename, conteudo)
+            texto, paginas, meta_ocr = extrair_texto_com_ocr(documento.filename, conteudo)
             campos = extrair_campos(texto)
+
+            if meta_ocr.get("ocr"):
+                log.info(
+                    "documento %s via OCR: motor=%s dpi=%s rotacoes=%s leituras=%s",
+                    document_id,
+                    meta_ocr.get("motor"),
+                    meta_ocr.get("dpi"),
+                    meta_ocr.get("rotacoes"),
+                    meta_ocr.get("leituras"),
+                )
+                for angulo in meta_ocr.get("rotacoes") or []:
+                    registro.ocr.inc(fonte="ocr", rotacao=str(angulo % 360))
+            elif meta_ocr.get("ocr_erro"):
+                log.warning("OCR indisponivel no documento %s: %s", document_id, meta_ocr["ocr_erro"])
 
             documento.pages = paginas
             documento.text_chars = len(texto)

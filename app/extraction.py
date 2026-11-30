@@ -1,7 +1,17 @@
-"""Extracao de texto: PDF (com camada de texto), TXT e fallback de OCR documentado."""
+"""Extracao de texto: PDF (camada de texto), TXT e fallback para OCR.
+
+Ordem do pipeline:
+  1. camada de texto do PDF (rapido, exato)
+  2. se vier vazio/curto demais, assume documento escaneado e cai no OCR
+  3. sem motor de OCR instalado, devolve o que a camada tinha e explica em `meta`
+     - nunca inventa texto
+"""
 from __future__ import annotations
 
 import io
+
+from . import ocr as ocr_mod
+from .config import settings
 
 
 class ExtracaoError(Exception):
@@ -38,10 +48,56 @@ def texto_de_txt(dados: bytes) -> tuple[str, int]:
 
 
 def extrair_texto(nome_arquivo: str, dados: bytes) -> tuple[str, int]:
-    """Devolve (texto, paginas). PDF sem camada de texto volta vazio - use OCR."""
+    """Devolve (texto, paginas) SEM OCR. Mantido para compatibilidade."""
     nome = (nome_arquivo or "").lower()
     if nome.endswith(".pdf"):
         return texto_de_pdf(dados)
     if nome.endswith((".txt", ".csv", ".md")):
         return texto_de_txt(dados)
     raise ExtracaoError("Formato nao suportado: use PDF ou TXT")
+
+
+def precisa_ocr(texto: str) -> bool:
+    """Camada de texto praticamente vazia = documento escaneado."""
+    return len((texto or "").strip()) < settings.ocr_min_caracteres
+
+
+def extrair_texto_com_ocr(nome_arquivo: str, dados: bytes) -> tuple[str, int, dict]:
+    """Pipeline completo: camada de texto -> OCR quando necessario.
+
+    Devolve (texto, paginas, meta). `meta` diz de onde veio o texto, para log e
+    metrica - sem isso fica impossivel saber se o OCR rodou ou foi descartado.
+    """
+    texto, paginas = extrair_texto(nome_arquivo, dados)
+    meta: dict = {"fonte": "camada_texto", "ocr": False}
+
+    nome = (nome_arquivo or "").lower()
+    if not settings.ocr_ativo or not nome.endswith(".pdf"):
+        return texto, paginas, meta
+    if not precisa_ocr(texto):
+        return texto, paginas, meta
+
+    try:
+        texto_ocr, paginas_ocr, meta_ocr = ocr_mod.texto_de_pdf_ocr(
+            dados,
+            dpi=settings.ocr_dpi,
+            max_paginas=settings.ocr_max_paginas,
+            rotacao_auto=settings.ocr_rotacao_auto,
+        )
+    except ocr_mod.OcrIndisponivel as exc:
+        meta.update({"ocr": False, "ocr_erro": str(exc)})
+        return texto, paginas, meta
+    except Exception as exc:  # OCR quebrou: nao derruba a extracao
+        meta.update({"ocr": False, "ocr_erro": "falha no OCR: %s" % exc})
+        return texto, paginas, meta
+
+    meta.update(meta_ocr)
+    meta["fonte"] = "ocr"
+    meta["ocr"] = True
+
+    if len(texto_ocr.strip()) <= len(texto.strip()):
+        meta["fonte"] = "camada_texto"
+        meta["ocr_descartado"] = True
+        return texto, paginas, meta
+
+    return texto_ocr, paginas_ocr or paginas, meta

@@ -25,3 +25,29 @@ jobs:
           sleep 5
           curl -fsS http://127.0.0.1:8000/health | tee /dev/stderr
           curl -fsS http://127.0.0.1:8000/metrics | grep docextract_http_duracao_segundos
+
+  ocr:
+    # Job separado: baixa o modelo do RapidOCR e prova que o OCR funciona de
+    # verdade (leitura de PDF escaneado), sem deixar o job principal lento.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar dependencias + OCR
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt -r requirements-ocr.txt
+      - name: Confirmar que o motor carrega
+        run: python -c "from app import ocr; print('motor:', ocr.motor_disponivel())"
+      - name: Testes de OCR (inclui leitura real de PDF escaneado)
+        env:
+          OCR_TESTE_REAL: "1"
+        run: python -m pytest tests/test_ocr.py -q
+      - name: Benchmark de OCR
+        run: python bench/bench_ocr.py --docs 2 --rotacoes 0 180
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ocr-numeros
+          path: docs/OCR.md

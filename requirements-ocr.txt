@@ -1,0 +1,10 @@
+# Dependencias OPCIONAIS de OCR.
+# Sem isso o projeto continua funcionando: PDF com camada de texto e' lido
+# normalmente e a extracao devolve meta.ocr_erro explicando que nao ha motor.
+#
+#   pip install -r requirements-ocr.txt
+pymupdf>=1.24
+pillow>=10.0
+numpy>=1.26
+rapidocr-onnxruntime>=1.3
+opencv-python-headless>=4.9
